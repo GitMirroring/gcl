@@ -685,7 +685,7 @@
 	(k nil (get-line-of-form (ihs-fun j) f)))
        ((or k (<= j i)) (when k (list f k j)))))
 
-(defun next-stack-frame (ihs &aux line-info li n i k na)
+(defun next-stack-frame (ihs &aux n i)
   (mv-setq (n i) (get-next-visible-fun ihs))
   (cond
     ((not n) (mv-values nil nil nil nil nil))
