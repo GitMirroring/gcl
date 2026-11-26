@@ -29,19 +29,113 @@
 (in-package :pcl)
 
 (eval-when (compile load eval)
+
+(defmacro parse-gspec (spec
+		       (non-setf-var . non-setf-case)
+		       (setf-var . setf-case))
+;  (declare (indentation 1 1))
+  #+setf (declare (ignore setf-var setf-case))
+  (once-only (spec)
+    `(cond (#-setf (symbolp ,spec) #+setf t
+	    (let ((,non-setf-var ,spec)) ,@non-setf-case))
+	   #-setf
+	   ((and (listp ,spec)
+		 (eq (car ,spec) 'setf)
+		 (symbolp (cadr ,spec)))
+	    (let ((,setf-var (cadr ,spec))) ,@setf-case))
+	   #-setf
+	   (t
+	    (error
+	      "Can't understand ~S as a generic function specifier.~%~
+               It must be either a symbol which can name a function or~%~
+               a list like ~S, where the car is the symbol ~S and the cadr~%~
+               is a symbol which can name a generic function."
+	      ,spec '(setf <foo>) 'setf)))))
+
+(defun do-satisfies-deftype (name predicate)
+  (declare (ignorable predicate))
+  (unless (get name 'si::deftype-definition)
+;    (print `(deftype ,name nil `(si::std-instance ,(si::coerce-to-standard-class ',name))))
+;    (print (si::coerce-to-standard-class name))
+    (eval `(deftype ,name nil t))
+    (unintern (get name 'si::simple-typep-fn))
+    (remprop name 'si::simple-typep-fn)))
+
+(defun fdefine-carefully (name new-definition)
+  #+Lispm (si:fdefine name new-definition t t)
+  #+Lucid (let ((lucid::*redefinition-action* nil))
+	    (setf (symbol-function name) new-definition))
+  #+excl  (setf (symbol-function name) new-definition)
+  #+xerox (let ((advisedp (member name il:advisedfns :test #'eq))
+                (brokenp (member name il:brokenfns :test #'eq)))
+	    ;; In XeroxLisp (late of envos) tracing is implemented
+	    ;; as a special case of "breaking".  Advising, however,
+	    ;; is treated specially.
+            (xcl:unadvise-function name :no-error t)
+            (xcl:unbreak-function name :no-error t)
+            (setf (symbol-function name) new-definition)
+            (when brokenp (xcl:rebreak-function name))
+            (when advisedp (xcl:readvise-function name)))
+  ;; FIXME add setf expander for fdefinition -- right now we go through
+  ;; the following code which expands to a call to si::fset
+  #+(and setf (not cmu) (not kcl)) (setf (fdefinition name) new-definition)
+  #+kcl (setf (symbol-function (or (si::traced-sym name) name)) new-definition)
+  #+cmu (progn
+	  (c::%%defun name new-definition nil)
+	  (c::note-name-defined name :function)
+	  new-definition)
+  #-(or Lispm Lucid excl Xerox setf kcl cmu)
+  (setf (symbol-function name) new-definition))
+
+(defun gdefinition (spec)
+  (parse-gspec spec
+    (name (or #-setf (macro-function name)		;??
+	      (unencapsulated-fdefinition name)))
+    (name (unencapsulated-fdefinition (get-setf-function-name name)))))
+
+(defun #-setf SETF\ PCL\ GDEFINITION #+setf (setf gdefinition) (new-value spec)
+  (parse-gspec spec
+    (name (fdefine-carefully name new-value))
+    (name (fdefine-carefully (get-setf-function-name name) new-value))))
+
+
+(defun make-type-predicate (name)
+  (let ((cell (find-class-cell name)))
+    #'(lambda (x)
+	(funcall (the function (find-class-cell-predicate cell)) x))))
+
+(defun make-type-predicate-name (name &optional kind)
+  (if (symbol-package name)
+      (intern (format nil
+		      "~@[~A ~]TYPE-PREDICATE ~A ~A"
+		      kind
+		      (package-name (symbol-package name))
+		      (symbol-name name))
+	      *the-pcl-package*)
+      (make-symbol (format nil
+			   "~@[~A ~]TYPE-PREDICATE ~A"
+			   kind
+			   (symbol-name name)))))
+
+  (defun inform-type-system-about-std-class (name)
+    (let ((predicate-name (make-type-predicate-name name)))
+      (setf (gdefinition predicate-name) (make-type-predicate name))
+      (do-satisfies-deftype name predicate-name))))
+
+
+(eval-when (compile load eval)
   
   (defvar *defclass-times*   '(compile load eval)) ;FIXME with eval-when overhaul
 					;Probably have to change this
 					;if you use defconstructor.
   (defvar *defmethod-times*  '(load eval))
-  (defvar *defgeneric-times* '(load eval))
+  (defvar *defgeneric-times* '(load eval)))
 
 ; defvar is now actually in macros
 ;(defvar *boot-state* ())			;NIL
 						;EARLY
 						;BRAID
 						;COMPLETE
-)
 
 (eval-when (load eval)
   (when (eq *boot-state* 'complete)
@@ -70,27 +164,6 @@
 ;;; has a 'real' function spec mechanism can use that instead and in that way
 ;;; get rid of setf generic function names.
 ;;;
-(defmacro parse-gspec (spec
-		       (non-setf-var . non-setf-case)
-		       (setf-var . setf-case))
-;  (declare (indentation 1 1))
-  #+setf (declare (ignore setf-var setf-case))
-  (once-only (spec)
-    `(cond (#-setf (symbolp ,spec) #+setf t
-	    (let ((,non-setf-var ,spec)) ,@non-setf-case))
-	   #-setf
-	   ((and (listp ,spec)
-		 (eq (car ,spec) 'setf)
-		 (symbolp (cadr ,spec)))
-	    (let ((,setf-var (cadr ,spec))) ,@setf-case))
-	   #-setf
-	   (t
-	    (error
-	      "Can't understand ~S as a generic function specifier.~%~
-               It must be either a symbol which can name a function or~%~
-               a list like ~S, where the car is the symbol ~S and the cadr~%~
-               is a symbol which can name a generic function."
-	      ,spec '(setf <foo>) 'setf)))))
 
 ;;;
 ;;; If symbol names a function which is traced or advised, return the
@@ -118,31 +191,6 @@
 ;;; If symbol names a function which is traced or advised, redefine
 ;;; the `real' definition without affecting the advise.
 ;;;
-(defun fdefine-carefully (name new-definition)
-  #+Lispm (si:fdefine name new-definition t t)
-  #+Lucid (let ((lucid::*redefinition-action* nil))
-	    (setf (symbol-function name) new-definition))
-  #+excl  (setf (symbol-function name) new-definition)
-  #+xerox (let ((advisedp (member name il:advisedfns :test #'eq))
-                (brokenp (member name il:brokenfns :test #'eq)))
-	    ;; In XeroxLisp (late of envos) tracing is implemented
-	    ;; as a special case of "breaking".  Advising, however,
-	    ;; is treated specially.
-            (xcl:unadvise-function name :no-error t)
-            (xcl:unbreak-function name :no-error t)
-            (setf (symbol-function name) new-definition)
-            (when brokenp (xcl:rebreak-function name))
-            (when advisedp (xcl:readvise-function name)))
-  ;; FIXME add setf expander for fdefinition -- right now we go through
-  ;; the following code which expands to a call to si::fset
-  #+(and setf (not cmu) (not kcl)) (setf (fdefinition name) new-definition)
-  #+kcl (setf (symbol-function (or (si::traced-sym name) name)) new-definition)
-  #+cmu (progn
-	  (c::%%defun name new-definition nil)
-	  (c::note-name-defined name :function)
-	  new-definition)
-  #-(or Lispm Lucid excl Xerox setf kcl cmu)
-  (setf (symbol-function name) new-definition))
 
 (defun gboundp (spec)
   (parse-gspec spec
@@ -154,16 +202,6 @@
     (name (fmakunbound name))
     (name (fmakunbound (get-setf-function-name name)))))
 
-(defun gdefinition (spec)
-  (parse-gspec spec
-    (name (or #-setf (macro-function name)		;??
-	      (unencapsulated-fdefinition name)))
-    (name (unencapsulated-fdefinition (get-setf-function-name name)))))
-
-(defun #-setf SETF\ PCL\ GDEFINITION #+setf (setf gdefinition) (new-value spec)
-  (parse-gspec spec
-    (name (fdefine-carefully name new-value))
-    (name (fdefine-carefully (get-setf-function-name name) new-value))))
 
 
 (eval-when
@@ -268,16 +306,6 @@
 
 (defun class-eq-type (class)
   (specializer-type (class-eq-specializer class)))
-
-(defun inform-type-system-about-std-class (name)
-  (let ((predicate-name (make-type-predicate-name name)))
-    (setf (gdefinition predicate-name) (make-type-predicate name))
-    (do-satisfies-deftype name predicate-name)))
-
-(defun make-type-predicate (name)
-  (let ((cell (find-class-cell name)))
-    #'(lambda (x)
-	(funcall (the function (find-class-cell-predicate cell)) x))))
 
 
 ;This stuff isn't right.  Good thing it isn't used.
@@ -406,14 +434,6 @@
 	       (subtypep (convert-to-system-type type1)
 			 (convert-to-system-type type2))))))))
 
-(defun do-satisfies-deftype (name predicate)
-  (declare (ignorable predicate))
-  (unless (get name 'si::deftype-definition)
-;    (print `(deftype ,name nil `(si::std-instance ,(si::coerce-to-standard-class ',name))))
-;    (print (si::coerce-to-standard-class name))
-    (eval `(deftype ,name nil t))
-    (unintern (get name 'si::simple-typep-fn))
-    (remprop name 'si::simple-typep-fn)))
 
   ;; #+cmu17 (declare (ignore name predicate))
   ;; #+(or :Genera (and :Lucid (not :Prime)) ExCL :coral)
@@ -438,19 +458,6 @@
   ;; ;; should just speed up class definition.  It shouldn't have an
   ;; ;; effect on performance of most user code.
   ;; (unless (get name 'si::deftype-definition) (eval `(deftype ,name () '(satisfies ,predicate)))))
-
-(defun make-type-predicate-name (name &optional kind)
-  (if (symbol-package name)
-      (intern (format nil
-		      "~@[~A ~]TYPE-PREDICATE ~A ~A"
-		      kind
-		      (package-name (symbol-package name))
-		      (symbol-name name))
-	      *the-pcl-package*)
-      (make-symbol (format nil
-			   "~@[~A ~]TYPE-PREDICATE ~A"
-			   kind
-			   (symbol-name name)))))
 
 
 
