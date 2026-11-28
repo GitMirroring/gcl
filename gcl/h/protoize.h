@@ -1467,7 +1467,7 @@ object call_proc_cs1(object,...);
 
 int un_mmap(void *,void *);
 
-object call_proc_cs2(object,...);
+object call_proc_cs2(const char *,...);
 
 void isetq_fix(MP_INT *,int);
 int mpz_to_mpz1(MP_INT *,MP_INT *,void *);

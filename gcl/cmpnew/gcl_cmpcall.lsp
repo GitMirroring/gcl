@@ -161,7 +161,7 @@
 			(list "case " (write-to-string j) ": _z=(" (gcst (max 1 (+ j la1)) t) "_f->fun.fun_self)(#?);break;
             "))
 		      (make-list (max 0 la1))))
-	    "default: _z=call_proc_cs2(#?);break;
+	    "default: _z=call_proc_cs2(gcl_source_file,#?);break;
         }
         if (!_f->fun.fun_neval && !_f->fun.fun_vv) vs_top=_v ? (object *)_v : sup;
         _z;})")) all))
@@ -327,7 +327,10 @@
   (ms (cdr (assoc (cadr sig) +to-c-var-alist+))
       "("
       (nvfun-wrap "call_proc_cs2" 
-		  (ms (commasep (append (nobs nsup "#") (nobs (- nreq nsup)) `(("#" ,nsup))))) 
+		  (ms (commasep (cons "gcl_source_file"
+				      (append (nobs nsup "#")
+					      (nobs (- nreq nsup))
+					      `(("#" ,nsup))))))
 		  sig fnstr (1+ nreq)) 
       ")"));FIXME better way?
 
@@ -531,7 +534,7 @@
    (write-to-string (argsizes args type 0)) ","
    "(void **)(void *)&Lnk" num ","
    (write-to-string (new-proclaimed-argd args type)) ","
-   "FOO);
+   "FOO,gcl_source_file);
 }"))
 
 

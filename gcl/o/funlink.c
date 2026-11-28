@@ -242,7 +242,8 @@ typedef union {
 
 
 object
-call_proc_new23(object sym,ufixnum clp,ufixnum vld,void **link,ufixnum argd,object *x) {
+call_proc_new23(object sym,ufixnum clp,ufixnum vld,
+		void **link,ufixnum argd,object *x,const char *calling_file) {
 
   object fun;
   enum type tp;
@@ -311,14 +312,18 @@ call_proc_new23(object sym,ufixnum clp,ufixnum vld,void **link,ufixnum argd,obje
     fas=0;
   }
 
-  if (fas!=Rset && sSAfast_link_warningsA->s.s_dbind==Ct) {
+  if (fas!=Rset && sSAfast_link_warningsA->s.s_dbind!=Cnil) {
     if (tp==t_function) {
-      fprintf(stderr,"Warning: arg/val mismatch in call to %-.*s (%p) prevents fast linking:\n %ld %ld/%ld %d(%d)  %ld %d  %ld %d  %ld, recompile caller\n",
-	      (int)(type_of(sym)==t_symbol ? VLEN(sym->s.s_name) : 0),sym->s.s_name->st.st_self,sym,
-	      argd,(long)fun->fun.fun_argd,
-	      vald,fun->fun.fun_neval,fun->fun.fun_vv,
-	      margs,fun->fun.fun_minarg,nargs,fun->fun.fun_maxarg,pushed);
-      fflush(stderr);
+      if (type_of(sSAfast_link_warningsA->s.s_dbind)==t_function)
+	ifuncall2(sSAfast_link_warningsA->s.s_dbind,sym,make_simple_string(calling_file));
+      else {
+	fprintf(stderr,"Warning: arg/val mismatch in call to %-.*s (%p) prevents fast linking:\n %ld %ld/%ld %d(%d)  %ld %d  %ld %d  %ld, recompile caller\n",
+		(int)(type_of(sym)==t_symbol ? VLEN(sym->s.s_name) : 0),sym->s.s_name->st.st_self,sym,
+		argd,(long)fun->fun.fun_argd,
+		vald,fun->fun.fun_neval,fun->fun.fun_vv,
+		margs,fun->fun.fun_minarg,nargs,fun->fun.fun_maxarg,pushed);
+	fflush(stderr);
+      }
     }
 
     /* if (tp==t_cfun) */
@@ -424,17 +429,17 @@ call_proc_new23(object sym,ufixnum clp,ufixnum vld,void **link,ufixnum argd,obje
 }
 
 object
-call_proc_cs2(object first,...) {
+call_proc_cs2(const char *sfn,...) {
 
   int i,nargs=abs(VFUN_NARGS);
   object *x=alloca(nargs*sizeof(*x));
   va_list ap;
 
-  va_start(ap,first);
-  for (i=0;i<nargs;i++) x[i]=i ? va_arg(ap,object) : first;
+  va_start(ap,sfn);
+  for (i=0;i<nargs;i++) x[i]=va_arg(ap,object);
   va_end(ap);
 
-  return call_proc_new23(fcall.fun,1,((31<<12)|(1<<17)|(1<<18)),0,0,x);
+  return call_proc_new23(fcall.fun,1,((31<<12)|(1<<17)|(1<<18)),0,0,x,sfn);
 
 }
 

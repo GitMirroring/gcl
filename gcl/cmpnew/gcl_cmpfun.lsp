@@ -164,7 +164,7 @@
 					     (list "case " (write-to-string (decf i)) ": _z=(" (gcst (max 1 (+ i la2)) t) "_f->fun.fun_self)(#*_l);break;
           "))
 					   (make-list (max 0 la2))))
-          "default: _z=call_proc_cs2(#*_ll);break;
+          "default: _z=call_proc_cs2(gcl_source_file,#*_ll);break;
         }
         if (!(_f)->fun.fun_neval && !(_f)->fun.fun_vv) vs_top=_v ? (object *)_v : sup;
         _z;})"))

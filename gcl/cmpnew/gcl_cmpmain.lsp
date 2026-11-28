@@ -582,6 +582,7 @@ Cannot compile ~a.~%" (namestring (merge-pathnames input-pathname *compiler-defa
 	      (si::fwrite *cmpinclude-string* 0
 			  (length *cmpinclude-string*) *compiler-output1*)))
 	    (t (wt-nl1 "#include " *cmpinclude*)))
+      (wt-nl1 "static const char *gcl_source_file __attribute__ ((unused))=\"" *function-filename* "\";")
       (wt-nl1 "#include \""
 	      (namestring
 	        (make-pathname :name
