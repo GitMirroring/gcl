@@ -297,7 +297,6 @@
 (defun fast-call-analysis (fun file)
   (unless *in-fast-call-analysis*
     (let ((*in-fast-call-analysis* t))
-      (print (list fun file))
       (let* ((l (or (gethash fun *missed-fast-calls*)
 		    (setf (gethash fun *missed-fast-calls*) (list nil))))
 	     (f (or (assoc file (car l) :test 'string=)
