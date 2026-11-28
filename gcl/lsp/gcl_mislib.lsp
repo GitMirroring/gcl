@@ -275,3 +275,33 @@
 (defun gprof-quit (&optional (symtab "gcl_symtab") &aux (gmon (mcleanup)))
   (when gmon
     (gprof-output symtab gmon)))
+
+
+(defvar *missed-fast-calls* nil)
+
+(defun analyze-fast-calls nil
+  (setq *fast-link-warnings* #'fast-call-analysis)
+  (setq *missed-fast-calls* (make-hash-table :test 'eq))  )
+
+(defun cleanup-fast-call-analysis nil
+  (setq *fast-link-warnings* nil *missed-fast-calls* nil))
+
+(defun fast-call-report (&aux r)
+  (maphash (lambda (x y)
+	     (push (cons x (setf (car y) (sort (car y) '< :key 'cadr))) r))
+	   *missed-fast-calls*)
+  (sort r '< :key (lambda (x) (reduce '+ (cdr x) :key 'cadr :initial-value 0))))
+
+(defvar *in-fast-call-analysis* nil)
+
+(defun fast-call-analysis (fun file)
+  (unless *in-fast-call-analysis*
+    (let ((*in-fast-call-analysis* t))
+      (print (list fun file))
+      (let* ((l (or (gethash fun *missed-fast-calls*)
+		    (setf (gethash fun *missed-fast-calls*) (list nil))))
+	     (f (or (assoc file (car l) :test 'string=)
+		    (car (push (list file 0) (car l))))))
+	(when (zerop (cadr f))
+	  (warn "Missed fast call to ~s from ~s, recompile latter~%" fun file))
+	(incf (cadr f))))))
