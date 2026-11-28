@@ -301,6 +301,4 @@
 		    (setf (gethash fun *missed-fast-calls*) (list nil))))
 	     (f (or (assoc file (car l) :test 'string=)
 		    (car (push (list file 0) (car l))))))
-	(when (zerop (cadr f))
-	  (warn "Missed fast call to ~s from ~s, recompile latter~%" fun file))
 	(incf (cadr f))))))
