@@ -288,9 +288,9 @@
 
 (defun fast-call-report (&aux r)
   (maphash (lambda (x y)
-	     (push (cons x (setf (car y) (sort (car y) '< :key 'cadr))) r))
+	     (push (cons x (setf (car y) (sort (car y) '> :key 'cadr))) r))
 	   *missed-fast-calls*)
-  (sort r '< :key (lambda (x) (reduce '+ (cdr x) :key 'cadr :initial-value 0))))
+  (sort r '> :key (lambda (x) (reduce '+ (cdr x) :key 'cadr :initial-value 0))))
 
 (defvar *in-fast-call-analysis* nil)
 
