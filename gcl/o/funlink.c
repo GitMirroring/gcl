@@ -314,8 +314,11 @@ call_proc_new23(object sym,ufixnum clp,ufixnum vld,
 
   if (fas!=Rset && sSAfast_link_warningsA->s.s_dbind!=Cnil) {
     if (tp==t_function) {
-      if (type_of(sSAfast_link_warningsA->s.s_dbind)==t_function)
+      if (type_of(sSAfast_link_warningsA->s.s_dbind)==t_function) {
+	struct call_data fcall_ori=fcall;
 	ifuncall2(sSAfast_link_warningsA->s.s_dbind,sym,make_simple_string(calling_file));
+	fcall=fcall_ori;
+      }
       else {
 	fprintf(stderr,"Warning: arg/val mismatch in call to %-.*s (%p) prevents fast linking:\n %ld %ld/%ld %d(%d)  %ld %d  %ld %d  %ld, recompile caller\n",
 		(int)(type_of(sym)==t_symbol ? VLEN(sym->s.s_name) : 0),sym->s.s_name->st.st_self,sym,
