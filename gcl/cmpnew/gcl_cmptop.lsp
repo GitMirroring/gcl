@@ -904,10 +904,11 @@
 
 
 (defun get-clv (l &aux (i (cadr l))(obs (append (info-ref-ccb i) (info-ref-clb i))))
-  (list
-   (mapcan (lambda (v) (when (var-p v) `((,v nil)))) obs)
-   (mapcan (lambda (v) (when (fun-p v) `((,v function nil)))) obs)
-   (mapcan (lambda (v) (when (or (blk-p v) (tag-p v)) `((,v ,(if (blk-p v) 'block 'tag) nil)))) obs)))
+  (let ((e1 (mapcan (lambda (v) (when (var-p v) `((,v nil)))) obs))
+	(e2 (mapcan (lambda (v) (when (fun-p v) `((,v function nil)))) obs))
+	(e3 (mapcan (lambda (v) (when (or (blk-p v) (tag-p v)) `((,v ,(if (blk-p v) 'block 'tag) nil)))) obs)))
+    (when (or e1 e2 e3)
+      (list e1 e2 e3))))
 
 (defvar *top-tag* nil)
 
