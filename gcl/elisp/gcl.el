@@ -435,7 +435,7 @@ Obeying it means displaying in another window the specified file and line."
 (defun gcl (&optional debug)
   (interactive "P")
   (let* ((fn (or (locate-file "saved_ansi_gcl" gcl-dirs nil 'executable)
-		 (shell-command-to-string "gcl27 -batch -eval '(print (si::kcl-self))'")))
+		 (string-trim (shell-command-to-string "gcl27 -batch -eval '(print (si::kcl-self))'"))))
 	 (dir (file-name-directory
 	       (directory-file-name
 		(file-name-directory fn)))))
