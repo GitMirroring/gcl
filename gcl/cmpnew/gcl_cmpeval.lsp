@@ -1633,7 +1633,7 @@
 
 (defun maybe-inline-src (fun fms src &aux fm)
   (when src
-    (cond ((member fun *inline*))
+    (cond ((inline-asserted fun))
 	  ((setq fm (type-fm fun fms)) (known-type-p fm))
 	  ((member fun '(row-major-aref
 			 si::row-major-aset
@@ -1644,16 +1644,11 @@
 			 si::set-0-byte-array-self));FIXME
 	   (flet ((tst (tp) (not (or (type>= tp #tarray) (type>= tp #tvector)))))
 	     (tst (info-type (if (eq fun 'si::row-major-aset) (cadadr fms) (cadar fms))))))
-;	  ((< (cons-count src) 30))
-	  ((not (symbolp fun)))
-	  ((let* ((n (symbol-package fun))(n (when n (package-name n)))(p (find-package :lib))) 
-	     (when n (or (when p (find-symbol n p)) (string-equal "CSTRUCT" n)))));FIXME
-	  ((local-fun-p fun))
 	  ((intersection-p '(&key &rest) (cadr src)))
 	  ((member-if-not (lambda (x) (type>= (car x) (cdr x))) 
 			  (mapcar (lambda (x y) (cons (info-type (cadr x)) (coerce-to-one-value y))) fms (get-arg-types fun))))
 	  ((when (exit-to-fmla-p) (infer-tp-p src)))
-	  ((< (cons-count src) 50)))));100
+	  ((< (cons-count src) 50)))))    ;100
 
 (dolist (l '(upgraded-array-element-type row-major-aref row-major-aset si::set-array array-element-type))
   (setf (get l 'consider-inline) t))

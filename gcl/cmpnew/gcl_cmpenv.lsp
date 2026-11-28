@@ -253,7 +253,8 @@
 
 (defun inline-asserted (fname)
   (unless *compiler-push-events*
-    (or 
+    (or
+     (not (symbolp fname))
      (member fname *inline*)
      (local-fun-fn fname)
      (get fname 'cmp-inline)
@@ -262,7 +263,7 @@
 	      (remove-duplicates
 	       (mapcar #'symbol-package
 		       (list 'c-t-tt
-			     (mdlsym "fabs");FOXME dladdr macos unreliable, need core mdl in raw images
+			     (mdlsym "fabs");FIXME dladdr macos unreliable, need core mdl in raw images
 			     (mdlsym "sin") (mdlsym "memmove")))))))))
 
 ;; (defun inline-asserted (fname)
