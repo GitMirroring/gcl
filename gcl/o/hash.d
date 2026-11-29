@@ -686,9 +686,8 @@ gcl_init_hash() {
     object x=find_symbol(make_simple_string("MOST-NEGATIVE-FIXNUM"),system_package);
     x=number_negate(x->s.s_dbind);
     for (i=0;i<sizeof(rtb)/sizeof(*rtb);i++) {
-      vs_push(x);
-      Lrandom();
-      rtb[i]=fixint(vs_pop);
+      extern object Vrandom_state;
+      rtb[i]=fixint(fSrando(x,Vrandom_state->s.s_dbind));
     }
   }
 }

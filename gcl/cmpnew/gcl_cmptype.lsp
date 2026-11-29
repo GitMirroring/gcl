@@ -1267,3 +1267,11 @@
   (declare (ignore f))
   (if a (object-type (funid-to-fn (car a))) #tfunction));FIXME 0
 (setf (get 'c-symbol-gfdef 'type-propagator) 'symbol-gfdef-propagator)
+
+(defun rando-propagator (f t1 t2)
+  (declare (ignore f t2))
+  (flet ((n (tp &aux (t1 (tp-and t1 tp))(b (real-bnds t1)))
+	   (tp-and (when t1 tp) (if (numberp (cadr b)) (cmp-norm-tp `(real 0 (,(cadr b)))) #t(real 0)))))
+    (tp-or (n #tinteger) (tp-or (n #tshort-float) (n #tlong-float)))))
+(setf (get 'si::rando 'type-propagator) 'rando-propagator)
+(setf (get 'si::rando 'c1no-side-effects) t)

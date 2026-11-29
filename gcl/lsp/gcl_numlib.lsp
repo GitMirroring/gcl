@@ -277,3 +277,9 @@
 	   (cond ((minusp r) (fryi x (1- f)))
 		 ((zerop r) f)
 		 ((fryi x f))))))))
+
+(defun random (limit &optional (state *random-state*))
+  (declare (optimize (safety 1)))
+  (check-type limit (or (integer 1) (float (0))))
+  (check-type state random-state)
+  (rando limit state))

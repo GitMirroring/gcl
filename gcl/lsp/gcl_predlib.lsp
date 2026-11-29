@@ -422,3 +422,12 @@
 			  (list* '* nil +array-types+))))
 	  '(array simple-array non-simple-array matrix vector)))
 
+
+(defun random-state-p (x)
+  (declare (optimize (safety 1)))
+  (typecase x (random-state t)))
+
+(defun make-random-state (&optional state)
+  (declare (optimize (safety 1)))
+  (check-type state (or boolean random-state))
+  (make_random_state state))

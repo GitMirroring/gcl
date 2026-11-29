@@ -165,51 +165,21 @@ make_random_state(object rs) {
 
 }
 
-LFD(Lrandom)(void)
-{
-	int j;
-        object x;
-	
-	j = vs_top - vs_base;
-	if (j == 1)
-		vs_push(symbol_value(Vrandom_state));
-	check_arg(2);
-	check_type_random_state(&vs_base[1]);
-	x = rando(vs_base[0], vs_base[1]);
-	vs_top = vs_base;
-	vs_push(x);
+DEFUN("RANDO",object,fSrando,SI,2,2,NONE,OO,OO,OO,OO,(object x,object y),"") {
+  RETURN1(rando(x,y));
 }
-
-LFD(Lmake_random_state)(void)
-{
-	int j;
-	object x;
-
-	j = vs_top - vs_base;
-	if (j == 0)
-		vs_push(Cnil);
-	check_arg(1);
-	x = make_random_state(vs_head);
-	vs_top = vs_base;
-	vs_push(x);
+#ifdef STATIC_FUNCTION_POINTERS
+object
+fSrando(object x,object y) {
+  return FFN(fSrando)(x,y);
 }
+#endif
 
-LFD(Lrandom_state_p)(void)
-{
-	check_arg(1);
-	if (type_of(vs_pop) == t_random)
-		vs_push(Ct);
-	else
-		vs_push(Cnil);
+DEFUN("MAKE_RANDOM_STATE",object,fSmake_random_state,SI,1,1,NONE,OO,OO,OO,OO,(object x),"") {
+  RETURN1(make_random_state(x));
 }
 
 void
-gcl_init_num_rand(void)
-{
-        Vrandom_state = make_special("*RANDOM-STATE*",
-				     make_random_state(Ct));
-
-	make_function("RANDOM", Lrandom);
-	make_function("MAKE-RANDOM-STATE", Lmake_random_state);
-	make_function("RANDOM-STATE-P", Lrandom_state_p);
+gcl_init_num_rand(void) {
+  Vrandom_state = make_special("*RANDOM-STATE*",make_random_state(Ct));
 }
