@@ -185,9 +185,9 @@
     (let* ((x (pop y))(z (pop x)))
       (if (constantp z) (when (eval z) (zcollect (if x (?cons 'progn x) z) r rp np) (setq y nil))
 	(if x (zcollect `(if ,z ,@(setq np (list (?cons 'progn x)))) r rp np)
-	  (if (symbolp z) (zcollect `(if ,z ,@(setq np (list z))) r rp np)
+	  (if (and y (symbolp z)) (zcollect `(if ,z ,@(setq np (list z))) r rp np)
 	    (if y (zcollect `(let ((,s ,z)) (if ,s ,@(setq np (list s)))) r rp np)
-	      (zcollect `(values ,z) r rp np))))))))
+	      (zcollect (if (symbolp z) z `(values ,z)) r rp np))))))))
 
 (defmacro when (pred &rest body &aux (x (?cons 'progn body)))
   (declare (optimize (safety 2)))
