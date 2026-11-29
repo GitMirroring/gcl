@@ -298,9 +298,14 @@
 		     (list f (or f (num-type-rel rfn t2 t1 t)))))
 	  ((not (and t1 t2)) nil)
 	  ((and (type>= #treal t1) (type>= #treal t2))
-	   (let ((t1 (car  (num-type-bounds t1)))
-		 (t2 (cadr (num-type-bounds t2))))
-	     (and (numberp t1) (numberp t2) (values (funcall fn t1 t2))))))))
+	   (let* ((t1 (car  (num-type-bounds t1)))
+		  (t2 (cadr (num-type-bounds t2)))
+		  (n1 (if (consp t1) (car t1) t1))
+		  (n2 (if (consp t2) (car t2) t2)))
+	     (and (numberp n1) (numberp n2)
+		  (values (or (funcall fn n1 n2)
+			      (unless (and (eq t1 n1) (eq t2 n2))
+				(= n1 n2))))))))))
 
 
 (defun do-num-relations (fn args)
