@@ -6,8 +6,7 @@
 
 (in-package :compiler)
 
-(dolist (l '((((simple-vector seqind) t) . svref)
-	     (((t *) string) . print)
+(dolist (l '((((t *) string) . print)
 	     (((t *) string) . prin1)
 	     (((t *) string) . princ)
 	     (((si::function-identifier) boolean) . fboundp)
