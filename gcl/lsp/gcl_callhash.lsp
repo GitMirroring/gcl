@@ -278,12 +278,43 @@
 	       (unless (callers-p s)
 		 (push s r))))))))))
 
-(defun gen-discovery-props (&aux (*sig-discovery* t) q)
-  (do-all-symbols (s) (let ((x (needs-recompile s))) (when x (pushnew (caar x) q))))
-  (when q
-    (format t "~%Pass 1 signature discovery on ~s functions ..." (length q))
-    (mapc (lambda (x) (format t "~s~%" x) (compile x)) q)
-    (gen-discovery-props)))
+(defun tps-callees-first (syms &optional (indices (make-hash-table :test 'eq))
+			  &aux stack result (index 0))
+
+  (labels ((strong-connect (v)
+	     (unless (gethash v indices)
+	       (let ((mc (cons index index)))
+		 (setf (gethash v indices) mc)
+		 (incf index)
+		 (push v stack)
+
+		 (mapc (lambda (x &aux (minimize (or (member x stack) (not (gethash x indices)))))
+			 (strong-connect x)
+			 (when minimize
+			   (setf (cdr mc) (min (cdr mc) (cdr (gethash x indices))))))
+		       (intersection (mapcar 'car (callees v)) syms))
+
+		 (when (eql (car mc) (cdr mc))
+		   (let* ((n (cdr (member v stack))))
+		     (setq result (append result (ldiff stack n))
+			   stack n)))))))
+
+    (dolist (sym syms) (strong-connect sym))
+
+    result))
+
+(defun gen-all-syms (&aux r)
+  (do-all-symbols (s r) (pushnew s r)))
+
+(defun gen-discovery-props (&optional (all-syms (gen-all-syms)) &aux (*sig-discovery* t))
+  (let* ((q (tps-callees-first
+	     (mapcan (lambda (x &aux (x (needs-recompile x)))
+		       (when x (list (caar x))))
+		     all-syms))))
+    (when q
+      (format t "~%Pass 1 signature discovery on ~s functions ..." (length q))
+      (mapc (lambda (x) (format t "~s~%" x) (compile x)) q)
+      (gen-discovery-props all-syms))))
 
 (defun do-recomp2 (sp fl &aux *sig-discovery-props* *compile-verbose* r)
   (gen-discovery-props)
