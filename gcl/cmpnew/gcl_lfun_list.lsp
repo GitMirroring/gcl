@@ -6,8 +6,7 @@
 
 (in-package :compiler)
 
-(dolist (l '((((stream) string) . get-output-stream-string)
-	     (((simple-vector seqind) t) . svref)
+(dolist (l '((((simple-vector seqind) t) . svref)
 	     (((t *) string) . print)
 	     (((t *) string) . prin1)
 	     (((t *) string) . princ)
