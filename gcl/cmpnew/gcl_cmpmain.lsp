@@ -118,9 +118,7 @@
 
 (defun setup-sigs nil
   (clrhash *sigs*)
-  (mapc (lambda (x) (set-first-sig (car x) (cdr x))
-	  (mapc (lambda (x) (set-first-sig (car x) (list (cdr x) nil nil nil nil nil)))
-		(caddr x)))
+  (mapc (lambda (x) (set-first-sig (car x) (cdr x)))
 	si::*sig-discovery-props*))
 
 (defun compile-file (fn &rest l &aux w e (*error-count* 0))
