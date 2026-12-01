@@ -712,11 +712,48 @@ And so, we are saved.
 (defvar *lazy-dfun-compute-p* t)
 (defvar *early-p* nil)
 
+(defconstant +gf-syms+ (mapcar (lambda (x) (declare (ignore x)) (gensym)) (make-list call-arguments-limit)))
+
+(defmacro midfl (i &optional r)
+  (let ((x (ldiff +gf-syms+ (nthcdr i +gf-syms+))))
+    `(lambda (,@x ,@(when r `(&rest ,r)) &aux (args (list* ,@x ,r)))
+       #+copy-&rest-arg (setq args (copy-list args))
+       (initial-dfun gf args))))
+
+(defun gf-ll (gf &aux (def '(&rest r)))
+  (if (eq *boot-state* 'complete)
+      (with-slots (arg-info) gf
+	(let ((ll (arg-info-lambda-list arg-info)))
+	  (if (listp ll) ll def)))
+    def))
+
+(defun get-idf (gf)
+  (let* ((ll (gf-ll gf))
+	 (opts (member lambda-list-keywords ll :test (lambda (x y) (member y x))))
+	 (i (length (ldiff ll opts))))
+    #.`(ecase i
+	 ,@(mapcar (lambda (x) (list x `(if opts (midfl ,x r) (midfl ,x))))
+		   (let ((i -1))
+		     (mapl (lambda (x) (setf (car x) (incf i)))
+			   (make-list call-arguments-limit)))))))
+
+(defmacro mnaml (i &optional r)
+  (let ((x (ldiff +gf-syms+ (nthcdr i +gf-syms+))))
+    `(lambda (,@x ,@(when r `(&rest ,r)) &aux (args (list* ,@x ,r)))
+       (apply #'no-applicable-method gf args))))
+
+(defun get-namf (gf)
+  (let* ((ll (gf-ll gf))
+	 (opts (member lambda-list-keywords ll :test (lambda (x y) (member y x))))
+	 (i (length (ldiff ll opts))))
+    #.`(ecase i
+	 ,@(mapcar (lambda (x) (list x `(if opts (mnaml ,x r) (mnaml ,x))))
+		   (let ((i -1))
+		     (mapl (lambda (x) (setf (car x) (incf i)))
+			   (make-list call-arguments-limit)))))))
+
 (defun make-initial-dfun (gf)
-  (let ((initial-dfun 
-	 (fin-lambda-fn (&rest args)
-	   #+copy-&rest-arg (setq args (copy-list args))
-	   (initial-dfun gf args))))
+  (let ((initial-dfun (get-idf gf)))
     (multiple-value-bind (dfun cache info)
 	(if (and (eq *boot-state* 'complete)
 		 (compute-applicable-methods-emf-std-p gf))
@@ -839,8 +876,7 @@ And so, we are saved.
 	specls all-same-p)
     (cond ((null methods)
 	   (values
-	    (fin-lambda-fn (&rest args)
-	      (apply #'no-applicable-method gf args))
+	    (get-namf gf)
 	    nil
 	    (no-methods-dfun-info)))
 	  ((setq type (final-accessor-dfun-type gf))
@@ -1461,15 +1497,9 @@ And so, we are saved.
 					    &optional all-applicable-p
 					    (all-sorted-p t) function-p)
   (if (null methods)
-      (if function-p
-          #'(lambda (method-alist wrappers)
-	      (declare (ignore method-alist wrappers))
-	      (fin-lambda-fn (&rest args)
-	        (apply #'no-applicable-method gf args)))
-	  #'(lambda (method-alist wrappers)
-	      (declare (ignore method-alist wrappers))
-	      #'(lambda (&rest args)
-		  (apply #'no-applicable-method gf args))))
+      (lambda (method-alist wrappers)
+	(declare (ignore method-alist wrappers))
+	(get-namf gf))
       (let* ((key (car methods))
 	     (ht-value (or (gethash key *effective-method-table*)
 			   (setf (gethash key *effective-method-table*)
