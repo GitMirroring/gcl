@@ -724,7 +724,11 @@ And so, we are saved.
   (if (eq *boot-state* 'complete)
       (with-slots (arg-info) gf
 	(let ((ll (arg-info-lambda-list arg-info)))
-	  (if (listp ll) ll def)))
+	  (if (listp ll) ll
+	      (nconc (ldiff +gf-syms+ (nthcdr (length (arg-info-precedence arg-info)) +gf-syms+))
+		     (when (or (plusp (arg-info-number-optional arg-info))
+			       (arg-info-key/rest-p arg-info))
+		       def)))))
     def))
 
 (defun get-idf (gf)
