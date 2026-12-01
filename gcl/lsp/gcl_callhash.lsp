@@ -288,10 +288,10 @@
 		 (incf index)
 		 (push v stack)
 
-		 (mapc (lambda (x &aux (minimize (if (gethash x indices) (member x stack) t)))
+		 (mapc (lambda (x &aux (m (if (gethash x indices) (when (member x stack) 'car) 'cdr)))
 			 (strong-connect x)
-			 (when minimize
-			   (setf (cdr mc) (min (cdr mc) (cdr (gethash x indices))))))
+			 (when m
+			   (setf (cdr mc) (min (cdr mc) (funcall m (gethash x indices))))))
 		       (intersection (mapcar 'car (callees v)) syms))
 
 		 (when (eql (car mc) (cdr mc))
