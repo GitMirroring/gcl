@@ -288,7 +288,7 @@
 		 (incf index)
 		 (push v stack)
 
-		 (mapc (lambda (x &aux (minimize (or (member x stack) (not (gethash x indices)))))
+		 (mapc (lambda (x &aux (minimize (if (gethash x indices) (member x stack) t)))
 			 (strong-connect x)
 			 (when minimize
 			   (setf (cdr mc) (min (cdr mc) (cdr (gethash x indices))))))
