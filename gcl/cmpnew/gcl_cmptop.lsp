@@ -1161,7 +1161,6 @@
 
 (defun vald (tp)
   (cond ((single-type-p tp) 0)
-	((type>= #t(values t) tp) 0)
 	((eq tp '*) (- multiple-values-limit 2))
 	((> (length tp) multiple-values-limit) (baboon));FIXME
 	((eq (car tp) 'returns-exactly) (- 2 (length tp)))
