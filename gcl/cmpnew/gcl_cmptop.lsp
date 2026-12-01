@@ -1163,6 +1163,7 @@
   (cond ((single-type-p tp) 0)
 	((eq tp '*) (- multiple-values-limit 2))
 	((> (length tp) multiple-values-limit) (baboon));FIXME
+	((eql 1 (length tp)) 0)
 	((eq (car tp) 'returns-exactly) (- 2 (length tp)))
 	((- (length tp) 2))))
 
