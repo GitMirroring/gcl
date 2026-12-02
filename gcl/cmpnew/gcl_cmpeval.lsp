@@ -2046,8 +2046,7 @@
        (mi2 fun args last fms (ff-env (or ff fun))))
      (when (member-if-not 'identity fms :key (lambda (x) (info-type (cadr x))))
        (c1progn (if last (append args (list last)) args) fms))
-     (mi5 (or (when (symbolp fun) fun) ff) info fms last))))
-
+     (mi5 (typecase fun ((or (and symbol (not null)) function) fun)(t ff)) info fms last))))
 
 (defvar *prov-src* nil)
 
