@@ -281,25 +281,25 @@
 (defun tps-callees-first (syms &optional (indices (make-hash-table :test 'eq))
 			  &aux stack result (index 0))
 
-  (labels ((strong-connect (v)
-	     (unless (gethash v indices)
-	       (let ((mc (cons index index)))
-		 (setf (gethash v indices) mc)
-		 (incf index)
-		 (push v stack)
+  (labels ((strong-connect (v &aux (mc (unless (gethash v indices) (cons index index))))
+	     (when mc
+	       (setf (gethash v indices) mc)
+	       (incf index)
+	       (push v stack)
 
-		 (mapc (lambda (x &aux (m (if (gethash x indices) (when (member x stack) 'car) 'cdr)))
-			 (strong-connect x)
-			 (when m
-			   (setf (cdr mc) (min (cdr mc) (funcall m (gethash x indices))))))
-		       (intersection (mapcar 'car (callees v)) syms))
+	       (dolist (x (intersection (mapcar 'car (callees v)) syms))
+		 (let* ((mcx (strong-connect x))
+			(mcm (or mcx (when (member x stack) (gethash x indices)))))
+		   (when mcm
+		     (setf (cdr mc) (min (cdr mc) (if mcx (cdr mcm) (car mcm)))))))
 
-		 (when (eql (car mc) (cdr mc))
-		   (let* ((n (cdr (member v stack))))
-		     (setq result (append result (ldiff stack n))
-			   stack n)))))))
+	       (when (eql (car mc) (cdr mc))
+		 (let* ((n (cdr (member v stack))))
+		   (setq result (append result (ldiff stack n))
+			 stack n)))
+	       mc)))
 
-    (dolist (sym syms) (strong-connect sym))
+    (mapc #'strong-connect syms)
 
     result))
 
