@@ -29,7 +29,6 @@
 	     (((real *) (returns-exactly real real)) . round)
 	     (((symbol t t) t) . si::sputprop)
 	     (((string) symbol) . make-symbol)
-	     (((float) (returns-exactly (integer 0) fixnum (member 1 -1))) . integer-decode-float);fixme
 	     (((*) string) . si::string-concatenate)))
   (let ((x (si::call (cdr l) t)))
     (cond (x (setf (car x) (list (mapcar 'cmp-norm-tp (caar l)) (cmp-norm-tp (cadar l))))
