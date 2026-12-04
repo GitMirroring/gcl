@@ -264,6 +264,16 @@
 		   ((fry x a (med b a (fryk x a b)))))))
     (fry x a (1+ a))))
 
+(defun rational (x)
+  (declare (optimize (safety 1)))
+  (check-type x real)
+  (typecase x
+    (rational x)
+    (float (multiple-value-bind
+		 (i e s) (integer-decode-float x)
+	     (let ((x (if (>= e 0) (ash i e) (/ i (ash 1 (- e))))))
+	       (if (>= s 0) x (- x)))))))
+
 (defun rationalize (x)
   (declare (optimize (safety 1)))
   (check-type x real)

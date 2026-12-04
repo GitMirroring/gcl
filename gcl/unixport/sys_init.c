@@ -102,7 +102,6 @@ gcl_init_system(object no_init)
   check_init(lsp,gcl_rename_file,no_init);
   
   check_init(lsp,gcl_callhash,no_init);
-  check_init(lsp,gcl_describe,no_init);
 #ifdef pre_gcl
   check_init(lsp,gcl_bnum,no_init);
 #endif
@@ -110,6 +109,7 @@ gcl_init_system(object no_init)
   check_init(lsp,gcl_mnum,no_init);
 #endif
   check_init(lsp,gcl_numlib,no_init);
+  check_init(lsp,gcl_describe,no_init);
   check_init(lsp,gcl_mislib,no_init);
   check_init(lsp,gcl_iolib,no_init);
   check_init(lsp,gcl_nr,no_init);

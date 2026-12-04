@@ -316,15 +316,6 @@
 		 (if ft res (values (funcall f))))))
 	  (rl l)))
 
-(defun rational (x)
-  (declare (optimize (safety 1)))
-  (check-type x real)
-  (if (rationalp x) x ;too early for typecase
-      (multiple-value-bind
-	    (i e s) (integer-decode-float x)
-	(let ((x (if (>= e 0) (ash i e) (/ i (ash 1 (- e))))))
-	  (if (>= s 0) x (- x))))))
-
 (defun ordered-intersection-eq (l1 l2)
   (let (z zt)
     (do ((l l1 (cdr l))) ((not l))

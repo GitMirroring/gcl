@@ -266,6 +266,7 @@
 
 
 (defun ctp-num-bnd (x tp inc &aux (a (atom x))(nx (if a x (car x))))
+  (declare (notinline rational));FIXME?
   (flet ((f (b)
 	   (when (fboundp 'fpe::break-on-floating-point-exceptions);FIXME
 	     (fpe::break-on-floating-point-exceptions :suspend t))
@@ -275,10 +276,15 @@
 	     (if (eql z nx) x (if a z (list z))))))
   (case tp
     (integer
-     (let ((nx (if (unless a (integerp (rational nx))) (+ nx inc) nx)))
+     (let ((nx (if (unless a
+		     (multiple-value-bind
+			   (a b) (truncate nx)
+		       (declare (ignore a))
+		       (zerop b)))
+		   (+ nx inc) nx)))
        (if (> inc 0) (ceiling nx) (floor nx))))
     (ratio
-     (let ((z (rational nx)))
+     (let ((z (if (zerop nx) 0 (if (integerp nx) nx (rational nx)))))
        (if (eql z nx) (if (integerp x) (list x) x)
 	   (if (unless (integerp z) a) z (list z)))))
     (short-float (f 0.0s0))
