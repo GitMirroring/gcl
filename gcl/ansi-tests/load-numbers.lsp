@@ -99,6 +99,7 @@
 (load "mask-field.lsp")
 
 (load "float.lsp")
+(load "decode-float.lsp")
 (load "floatp.lsp")
 
 (load "rational.lsp")
