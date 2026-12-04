@@ -88,8 +88,8 @@
 		 (mapcar 'type-or1
 			 (append (cdr x) (null-list (- ly lx)))
 			 (append (cdr y) (null-list (- lx ly)))))))
-	((cmpt x) (type-or1 x `(returns-exactly ,y)))
-	((cmpt y) (type-or1 `(returns-exactly ,x) y))
+	((cmpt x) (if y (type-or1 x `(returns-exactly ,y)) x))
+	((cmpt y) (if x (type-or1 `(returns-exactly ,x) y) y))
 	((tp-or x y))))
 
 (defun type<= (x y)
