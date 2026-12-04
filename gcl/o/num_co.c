@@ -209,56 +209,6 @@ double_to_rational(double d) {
 
 }
 
-static void
-integer_decode_float(float f, int *mp, int *ep, int *sp)
-{
-	int m;
-	union {float f;int i;} u;
-
-	if (f == 0.0) {
-		*mp = 0;
-		*ep = 0;
-		*sp = 1;
-		return;
-	}
-	u.f=f;
-	m=u.i;
-/* 	m = *(int *)(&f); */
-	if (ISNORMAL(f)) {
-	  *ep = ((m & 0x7f800000) >> 23) - 126 - 24;
-	  *mp = (m & 0x007fffff) | 0x00800000;
-	} else {
-	  *ep = ((m & 0x7f000000) >> 23) - 126 - 24 + 1;
-	  *mp = m & 0x00ffffff;
-	}
-	*sp = (f > 0.0 ? 1 : -1);
-}
-
-static int
-double_exponent(double d)
-{
-	union {double d;int i[2];} u;
-
-	if (d == 0.0)
-		return(0);
-	u.d=d;
-	return (((u.i[HIND] & 0x7ff00000) >> 20) - 1022);
-}
-
-static double
-set_exponent(double d, int e)
-{
-	union {double d;int i[2];} u;
-
-	if (d == 0.0)
-		return(0.0);
-	  
-	u.d=d;
-	u.i[HIND]= (u.i[HIND] & 0x800fffff) | (((e + 1022) << 20) & 0x7ff00000);
-	return(u.d);
-}
-
-
 object
 double_to_integer(double d) {
 
