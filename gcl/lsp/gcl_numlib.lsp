@@ -217,10 +217,9 @@
 (defun float-precision (x)
   (declare (optimize (safety 1)))
   (check-type x float);FIXME etypecase
-  (typecase x
-    ((member 0.0 0.0s0) 0)
-    (short-float 24)
-    (t 53)))
+  (if (isnormal x)
+      (float-digits x)
+      (integer-length (integer-decode-float x))))
 
 (defun float-sign (x &optional (y 1.0))
   (declare (optimize (safety 1)))
