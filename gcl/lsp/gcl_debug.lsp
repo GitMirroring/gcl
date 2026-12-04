@@ -47,7 +47,7 @@
    ))
 
 (defun show-environment nil
-  (dolist (v (reverse (car (current-env))))
+  (dolist (v (reverse (car *break-env*)))
     (format *debug-io* "~%~9a: ~s" (car v) (second v))))
 
 (putprop :a 'show-break-variables 'break-command)
