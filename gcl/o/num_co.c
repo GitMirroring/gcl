@@ -504,60 +504,6 @@ DEFUN("REM",object,fLrem,LISP,2,2,NONE,OO,OO,OO,OO,(object x,object y),"") {
   RETURN1(y);
 }
 
-DEFUNM("DECODE-FLOAT",object,fLdecode_float,LISP,1,1,NONE,OO,OO,OO,OO,(object x),"") {
-
-  int e,s;
-  fixnum vals=(fixnum)fcall.valp;
-  double d;
-  object *base=vs_top;
-
-  check_type_float(&x);
-
-  if (type_of(x) == t_shortfloat)
-    d = sf(x);
-  else
-    d = lf(x);
-  if (d >= 0.0)
-    s = 1;
-  else {
-    d = -d;
-    s = -1;
-  }
-  e=0;
-  if (!ISNORMAL(d)) {
-    int hp,lp,sp;
-
-    integer_decode_double(d,&hp,&lp,&e,&sp);
-    if (hp!=0 || lp<0)
-      d=number_to_double(bignum2(hp, lp));
-    else
-      d=lp;
-  }
-  e += double_exponent(d);
-  d = set_exponent(d, 0);
-
-  RETURN3(type_of(x) == t_shortfloat ? make_shortfloat((shortfloat)d) : make_longfloat(d),
-	  make_fixnum(e),
-	  type_of(x) == t_shortfloat ? make_shortfloat((shortfloat)s) : make_longfloat((double)s));
-
-}
-
-DEFUNM("INTEGER-DECODE-FLOAT",object,fLinteger_decode_float,LISP,1,1,NONE,OO,OO,OO,OO,(object x),"") {
-
-  int h,l,e,s;
-  fixnum vals=(fixnum)fcall.valp;
-  object *base=vs_top;
-  
-  check_type_float(&x);
-  h=0;
-  if (type_of(x) == t_longfloat)
-    integer_decode_double(lf(x), &h, &l, &e, &s);
-  else
-    integer_decode_float(sf(x), &l, &e, &s);
-  RETURN3((h || l<0) ? bignum2(h, l) : make_fixnum(l),make_fixnum(e),make_fixnum(s));
-
-}
-
 void
 gcl_init_num_co(void) {
 
