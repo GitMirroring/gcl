@@ -51,11 +51,13 @@ Each directory string should include the trailing slash."
     (define-key map (kbd "v")   'gcl-env)
     (define-key map (kbd "m")   'gcl-form)
     (define-key map (kbd "f")   'gcl-finish)
-    (define-key map (kbd "c")   'gcl-r)
+    (define-key map (kbd "c")   'gcl-continue-and-check)
     (define-key map (kbd "t")   'gcl-bt)
     (define-key map (kbd "l")   'gcl-bl)
     (define-key map (kbd "u")   'gcl-up)
     (define-key map (kbd "d")   'gcl-down)
+    (define-key map (kbd "y")   'gcl-display-last-sexp)
+    (define-key map (kbd "x")   'gcl-undisplay-last-sexp)
     (define-key map (kbd "r")   'gcl-refresh-layout)
     (define-key map (kbd "q")   'gcl-source-overlay-mode-quit) ; Turn off overlays
     map))
@@ -69,9 +71,23 @@ Each directory string should include the trailing slash."
   :init-value nil
   :lighter " GCL-Debug"
   :keymap gcl-source-overlay-mode-map
+  (unless gcl-source-overlay-mode
+    (when (markerp overlay-arrow-position)
+      (set-marker overlay-arrow-position nil)))
   (read-only-mode (if gcl-source-overlay-mode 1 -1)))
 
 ;; Local functions
+
+(defun gcl-continue-and-check nil
+  (interactive)
+  (when
+      (with-current-buffer inferior-lisp-buffer
+	(let ((proc (get-buffer-process (current-buffer)))
+	      (beg (point)))
+	  (process-send-string proc ":r\n")
+	  (accept-process-output proc 0.2)
+	  (string-match-p "\\(?:[^>]\\|^\\)>$" (buffer-substring beg (point)))))
+    (gcl-source-overlay-mode -1)))
 
 (defun gcl-substitute-% (command n)
   (let* (result	(file-line (gcl-find-line)))
@@ -249,12 +265,22 @@ dynamically to channel the entire file through `si::nload' for line-tracking."
 	(message "%s" name)
 	(process-send-string (get-buffer-process inferior-lisp-buffer) (concat name "\n"))))))
 
+(defun gcl-display-last-sexp nil
+  (interactive)
+  (process-send-string
+   (get-buffer-process inferior-lisp-buffer)
+   (concat ":display '" (buffer-substring (save-excursion (backward-sexp) (point)) (point)) "\n")))
+
+(defun gcl-undisplay-last-sexp nil
+  (interactive)
+  (process-send-string
+   (get-buffer-process inferior-lisp-buffer)
+   (concat ":undisplay '" (buffer-substring (save-excursion (backward-sexp) (point)) (point)) "\n")))
+
 (defun gcl-source-overlay-mode-quit ()
   "Safely drop out of the read-only debugger map back to active editing."
   (interactive)
   (gcl-source-overlay-mode -1)
-  (when (markerp overlay-arrow-position)
-    (set-marker overlay-arrow-position nil))
   (gcl-q)
   (message "Debugger keys detached. Editing restored."))
 
@@ -314,6 +340,8 @@ If a non process buffer, just return current file and line number.
       (setq-local gcl-gdb-p gdb-p)
 
       (local-set-key (kbd "C-c l") 'gcl-find-and-display-line)
+      (local-set-key (kbd "C-d")   'comint-delchar-or-maybe-eof)
+
       (message "GCL environment bound cleanly to %s" (buffer-name)))))
 
 ;; Filter
