@@ -1145,7 +1145,7 @@
 
 (defun argsizes (args return &optional max pushed)
   (let* ((x (vald return))
-	 (vv (or (> x 0) (when (zerop x) (not (single-type-p return)))))
+	 (vv (or (> x 0) (when (zerop x) (unless (single-type-p return) return))))
 	 (x (if vv x (- x)))
 	 (la (length args))
 	 (varg (eq (car (last args)) '*))
