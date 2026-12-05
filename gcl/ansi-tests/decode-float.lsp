@@ -9,18 +9,20 @@
   t)
 
 (defvar *my-floats*
-  (nconc (remove-if-not 'floatp *universe*)
-	 (list* least-positive-long-float least-negative-long-float
-		least-positive-normalized-long-float ;least-negative-normaized-long-float
-		most-positive-long-float most-negative-long-float
-		least-positive-short-float least-negative-short-float
-		least-positive-normalized-short-float ;least-negative-normaized-short-float
-		most-positive-short-float most-negative-short-float
-		compiler::+inf compiler::-inf ;compiler::nan
-		compiler::+sinf compiler::-sinf ;compiler::snan
-		0.0 (- 0.0) 0.0s0 (- 0.0s0)
-		1.2 -1.2 1.2s0 -1.2s0
-		(let (r) (dotimes (i 100 r) (push (- 100.0 (* 2 (random 100.0))) r))))))
+  (append (remove-if-not 'floatp *universe*)
+	  (list* least-positive-long-float least-negative-long-float
+		 least-positive-normalized-long-float ;least-negative-normaized-long-float
+		 most-positive-long-float most-negative-long-float
+		 least-positive-short-float least-negative-short-float
+		 least-positive-normalized-short-float ;least-negative-normaized-short-float
+		 most-positive-short-float most-negative-short-float
+		 compiler::+inf compiler::-inf ;compiler::nan
+		 compiler::+sinf compiler::-sinf ;compiler::snan
+		 0.0 (- 0.0) 0.0s0 (- 0.0s0)
+		 1.2 -1.2 1.2s0 -1.2s0
+		 (let (r)
+		   (dotimes (i 100 r) (push (- 100.0s0 (* 2 (random 100.0s0))) r))
+		   (dotimes (i 100 r) (push (- 100.0 (* 2 (random 100.0))) r))))))
 
 (deftest integer-decode-float.1
     (remove-if (lambda (x)
