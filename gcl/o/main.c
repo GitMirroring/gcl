@@ -105,6 +105,8 @@ unsigned long __stack_chk_guard=0;
 static unsigned long
 random_ulong() {
 
+  extern object Vrandom_state;
+
   return
     fixint(fSrando(number_negate(find_symbol(make_simple_string("MOST-NEGATIVE-FIXNUM"),system_package)->s.s_dbind),
 		   Vrandom_state->s.s_dbind));
