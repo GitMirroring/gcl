@@ -418,3 +418,15 @@
      (lit :fixnum "{fixnum f=1;f;}");(side-effects)
      (,(mdlsym "memmove") a b c))
 (declaim (inline memmove))
+
+(defdlfun (:double "frexp")  :double :int*)
+(defdlfun (:float "frexpf")  :float  :int*)
+
+(defun decode-float (f)
+  (declare (optimize (safety 1)))
+  (check-type f float)
+  (values
+   (typecase f (long-float (#.(mdlsym "frexp") f +ia+)) (short-float (#.(mdlsym "frexpf") f +ia+)))
+   (aref +ia+ 0)
+   (float (if (minusp f) -1 1) f)))
+
