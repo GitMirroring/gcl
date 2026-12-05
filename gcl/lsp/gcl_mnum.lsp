@@ -425,8 +425,10 @@
 (defun decode-float (f)
   (declare (optimize (safety 1)))
   (check-type f float)
-  (values
-   (typecase f (long-float (#.(mdlsym "frexp") f +ia+)) (short-float (#.(mdlsym "frexpf") f +ia+)))
-   (aref +ia+ 0)
-   (float (if (minusp f) -1 1) f)))
+  (let ((ia (load-time-value (make-array 1 :element-type 'int))))
+    (declare ((vector int) ia));FIXME
+    (values
+     (typecase f (long-float (#.(mdlsym "frexp") f ia)) (short-float (#.(mdlsym "frexpf") f ia)))
+     (aref ia 0)
+     (float (if (minusp f) -1 1) f))))
 
