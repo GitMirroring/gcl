@@ -212,6 +212,35 @@
 (defconstant +ia+  (make-array 2 :element-type 'int          :displaced-to +fa+))
 (defconstant +sfa+ (make-array 2 :element-type 'short-float  :displaced-to +fa+))
 
+(defun double->fixnum (f)
+  (declare (long-float f))
+  (setf (aref +fa+ 0) f)
+  (aref +la+ 0))
+
+(define-compiler-macro double->fixnum (&whole w f)
+  `(lit :fixnum
+       "({union {double d;float f[2];int i[2];fixnum l;} u;"
+       "u.d=" (:double ,f) ";"
+       "u.l;})"))
+
+(defun float->fixnum (f)
+  (declare (short-float f))
+  (setf (aref +fa+ 0) 0.0
+	(aref +sfa+
+	      #+(or clx-little-endian (not 64bit)) 0
+	      #-(or clx-little-endian (not 64bit)) 1)
+	f)
+  (aref +la+ 0))
+
+(define-compiler-macro float->fixnum (&whole w f)
+  `(lit :fixnum
+       "({union {double d;float f[2];int i[2];fixnum l;} u;"
+       "u.f["
+       (:int #+(or clx-little-endian (not 64bit)) 0
+	     #-(or clx-little-endian (not 64bit)) 1)
+       "]=" (:float ,f) ";"
+       "u.l;})"))
+
 (declaim (inline float-fixnum-rep))
 (defun float-fixnum-rep (f)
   (declare (float f))
@@ -224,11 +253,12 @@
 		       f)))
   (aref +la+ 0))
 
-(declaim (inline float-fixnum-irep))
-(defun float-fixnum-irep (f)
-  (declare (long-float f))
-  (setf (aref +fa+ 0) f)
-  +ia+)
+(declaim (inline float-fixnum-rep))
+(defun float-fixnum-rep (f)
+  (declare (float f))
+  (typecase f
+    (long-float (double->fixnum f))
+    (short-float (float->fixnum f))))
 
 (defun float-digits (x)
   (declare (optimize (safety 1)))
@@ -236,12 +266,6 @@
   (typecase x
     (short-float 24)
     (long-float 53)))
-
-(declaim (inline irep-high irep-low))
-(defun irep-high (a)
-  (aref a #+:clx-little-endian 1 #-:clx-little-endian 0))
-(defun irep-low (a)
-  (aref a #+:clx-little-endian 0 #-:clx-little-endian 1))
 
 (declaim (inline integer-decode-float-inline))
 (defun integer-decode-float-inline (f)
@@ -256,20 +280,41 @@
 	    (- e (- (ash 1 (1- y)) 2) d b)
 	    (- 1 (ash (logand (ash x (- y)) 1) 1)))))
 
-(declaim (inline integer-decode-double-inline))
-(defun integer-decode-double-inline (f)
-  (let* ((d (1- (float-digits f)))
-	 (d1 (- d int-length))
-	 (a (float-fixnum-irep f))
-	 (h (irep-high a))
-	 (m (logand h (1- (ash 1 d1))))
-	 (x (ash h (- d1)))
-	 (y (- (logand (+ d (1- int-length)) (- int-length)) d 1))
-	 (e (logand x (1- (ash 1 y))))
-	 (b (if (zerop e) 0 1)))
-    (values (gmp::mpz_add_ui (gmp::mpz_mul_2exp (logior m (ash b d1)) int-length) (irep-low a))
-	    (- e (- (ash 1 (1- y)) 2) d b)
-	    (- 1 (ash (logand (ash x (- y)) 1) 1)))))
+#-64bit
+(progn
+
+  (defun double->int* (f i)
+    (declare (long-float f) (ignore i))
+    (setf (aref +fa+ 0) f)
+    +ia+)
+
+  (define-compiler-macro double->int* (&whole w f i)
+    `(lit :int*
+	  "({union {double d;float f[2];int i[2];fixnum l;} *u=" (:void* ,i) ";"
+	  "u->d=" (:double ,f) ";"
+	  (:object ,i)
+	  ";})"))
+
+  (declaim (inline irep-high irep-low))
+  (defun irep-high (a)
+    (aref a #+:clx-little-endian 1 #-:clx-little-endian 0))
+  (defun irep-low (a)
+    (aref a #+:clx-little-endian 0 #-:clx-little-endian 1))
+
+  (declaim (inline integer-decode-double-inline))
+  (defun integer-decode-double-inline (f)
+    (let* ((d (1- (float-digits f)))
+	   (d1 (- d int-length))
+	   (a (double->int* f +ia+))
+	   (h (irep-high a))
+	   (m (logand h (1- (ash 1 d1))))
+	   (x (ash h (- d1)))
+	   (y (- (logand (+ d (1- int-length)) (- int-length)) d 1))
+	   (e (logand x (1- (ash 1 y))))
+	   (b (if (zerop e) 0 1)))
+      (values (gmp::mpz_add_ui (gmp::mpz_mul_2exp (logior m (ash b d1)) int-length) (irep-low a))
+	      (- e (- (ash 1 (1- y)) 2) d b)
+	      (- 1 (ash (logand (ash x (- y)) 1) 1))))))
 
 (defun integer-decode-float (f)
   (declare (optimize (safety 1)))
@@ -278,42 +323,16 @@
     (long-float (#+64bit integer-decode-float-inline #-64bit integer-decode-double-inline f))
     (short-float (integer-decode-float-inline f))))
 
-(declaim (inline decode-float-inline))
-(defun decode-float-inline (f)
-  (let* ((d (1- (float-digits f)))
-	 (l (float-fixnum-rep f))
-	 (y (- (logand (+ d (1- int-length)) (- int-length)) d 1))
-	 (e (logand (ash l (- d)) (1- (ash 1 y))))
-	 (e (- (- (ash 1 (1- y)) 2)
-	       (if (plusp e) e (- (integer-length (logand l (1- (ash 1 d)))) d)))))
-    (values (scale-float (abs f) e)
-	    (- e)
-	    (float (if (minusp f) -1 1) f))))
-
-(declaim (inline decode-double-inline))
-(defun decode-double-inline (f)
-  (let* ((d (1- (float-digits f)))
-	 (d1 (- d int-length))
-	 (a (float-fixnum-irep f))
-	 (h (irep-high a))
-	 (y (- (logand (+ d (1- int-length)) (- int-length)) d 1))
-	 (e (logand (ash h (- d1)) (1- (ash 1 y))))
-	 (e (- (- (ash 1 (1- y)) 2)
-	       (if (plusp e) e
-		   (- (if (zerop h)
-			  (integer-length (irep-low a))
-			  (+ int-length (integer-length (logand h (1- (ash 1 d1))))))
-		      d)))))
-    (values (scale-float (abs f) e)
-	    (- e)
-	    (float (if (minusp f) -1 1) f))))
+(defdlfun (:double "frexp")  :double :int*)
+(defdlfun (:float "frexpf")  :float  :int*)
 
 (defun decode-float (f)
   (declare (optimize (safety 1)))
   (check-type f float)
-  (typecase f
-    (long-float (#+64bit decode-float-inline #-64bit decode-double-inline f))
-    (short-float (decode-float-inline f))))
+  (values
+   (typecase f (long-float (#.(mdlsym "frexp") f +ia+)) (short-float (#.(mdlsym "frexpf") f +ia+)))
+   (aref +ia+ 0)
+   (float (if (minusp f) -1 1) f)))
 
 (defun float-precision (x)
   (declare (optimize (safety 1)))
