@@ -105,17 +105,9 @@ unsigned long __stack_chk_guard=0;
 static unsigned long
 random_ulong() {
 
-  object y;
-
-  vs_top=vs_base;
-  vs_push(Ct);
-  Lmake_random_state();
-  y=vs_pop;
-  vs_push(number_negate(find_symbol(make_simple_string("MOST-NEGATIVE-FIXNUM"),system_package)->s.s_dbind));
-  vs_push(y);
-  Lrandom();
-
-  return fixint(vs_pop);
+  return
+    fixint(fSrando(number_negate(find_symbol(make_simple_string("MOST-NEGATIVE-FIXNUM"),system_package)->s.s_dbind),
+		   Vrandom_state->s.s_dbind));
 
 }
 #endif
