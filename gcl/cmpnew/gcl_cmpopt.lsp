@@ -1156,6 +1156,7 @@
 	     (:char*      nil                    nil             (array character)   "->st.st_self")
 	     (:float*     nil                    nil             (array short-float) "->sfa.sfa_self")
 	     (:double*    nil                    nil             (array long-float)  "->lfa.lfa_self")
+	     (:int*       nil                    nil             (array int)         "->v.v_self")
 	     (:long*      nil                    nil             (array fixnum)      "->fixa.fixa_self")
 	     (:void*      nil                    nil             (array t)           "->v.v_self")))
   (setf (get (car l) 'lisp-type) (if (cadr l) (caddr l) (cadddr l)))
