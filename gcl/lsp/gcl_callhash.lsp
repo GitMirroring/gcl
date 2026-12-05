@@ -319,9 +319,12 @@
 (defun do-recomp2 (sp fl &aux *sig-discovery-props* *compile-verbose* r)
   (gen-discovery-props)
   (dolist (s (gen-all-ftype-symbols))
-    (let* ((f (or (file s) ""))
+    (let* ((f (file s))
 	   (sig (car (sym-plist s))))
-      (when (and sig (member f fl :test 'search));e.g. fns in o/, interpreted, wrong-file
+      (when (and sig
+		 (if f
+		     (member (namestring (truename f)) fl :test 'string=)
+		     t));e.g. fns in o/, interpreted, wrong-file
 	(push (list s sig) r))))
   (write-sys-proclaims1 sp r))
 
