@@ -2521,7 +2521,7 @@
     (let ((l (c1constant-value-object val (or always (when *compiler-compile* (not *keep-gaz*))))))
       (when l 
 	`(location 
-	  ,(make-info :type (or (ltvp val)
+	  ,(make-info :type (or (ltvp val) ;FIXME
 				(object-type (encap-src-val val))))
 	  ,l))))))
 
