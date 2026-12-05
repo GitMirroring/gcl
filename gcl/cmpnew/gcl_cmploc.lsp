@@ -426,7 +426,8 @@
       (let* ((x (cadr loc))
 	     (x (if (ltvp x) (eval (cdr x)) x)))
 	(when (type>= ktp (object-tp x))
-	  `(,(cdr (assoc ktp +value-types+ :test 'type<=)) nil ,x))))))
+	  (let ((y (cdr (assoc ktp +value-types+ :test 'type<=))))
+	    (when y `(,y nil ,x))))))))
 
 (defun wt-gen-loc (key loc &aux (loc (or (vv-value-loc key loc) loc)) p)
   (let* ((cl   (when (consp loc) (car loc)))
