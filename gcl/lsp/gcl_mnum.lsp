@@ -426,9 +426,15 @@
   (declare (optimize (safety 1)))
   (check-type f float)
   (let ((ia (load-time-value (make-array 1 :element-type 'int))))
-    (declare ((vector int) ia));FIXME
-    (values
-     (typecase f (long-float (#.(mdlsym "frexp") f ia)) (short-float (#.(mdlsym "frexpf") f ia)))
-     (aref ia 0)
-     (float (if (minusp f) -1 1) f))))
+    (typecase f
+      (long-float
+       (values
+	(abs (#.(mdlsym "frexp") f ia))
+	(aref ia 0)
+	(if (minusp f) -1.0 1.0)))
+      (short-float
+       (values
+	(abs (#.(mdlsym "frexpf") f ia))
+	(aref ia 0)
+	(if (minusp f) -1.0s0 1.0s0))))))
 
