@@ -217,7 +217,7 @@
   (setf (aref +fa+ 0) f)
   (aref +la+ 0))
 
-(define-compiler-macro double->fixnum (&whole w f)
+(define-compiler-macro double->fixnum (f)
   `(lit :fixnum
        "({union {double d;float f[2];int i[2];fixnum l;} u;"
        "u.d=" (:double ,f) ";"
@@ -232,7 +232,7 @@
 	f)
   (aref +la+ 0))
 
-(define-compiler-macro float->fixnum (&whole w f)
+(define-compiler-macro float->fixnum (f)
   `(lit :fixnum
        "({union {double d;float f[2];int i[2];fixnum l;} u;"
        "u.f["
@@ -240,18 +240,6 @@
 	     #-(or clx-little-endian (not 64bit)) 1)
        "]=" (:float ,f) ";"
        "u.l;})"))
-
-(declaim (inline float-fixnum-rep))
-(defun float-fixnum-rep (f)
-  (declare (float f))
-  (typecase f
-    (long-float (setf (aref +fa+ 0) f))
-    (short-float (setf (aref +fa+ 0) 0.0
-		       (aref +sfa+
-			     #+(or clx-little-endian (not 64bit)) 0
-			     #-(or clx-little-endian (not 64bit)) 1)
-		       f)))
-  (aref +la+ 0))
 
 (declaim (inline float-fixnum-rep))
 (defun float-fixnum-rep (f)
@@ -288,7 +276,7 @@
     (setf (aref +fa+ 0) f)
     +ia+)
 
-  (define-compiler-macro double->int* (&whole w f i)
+  (define-compiler-macro double->int* (f i)
     `(lit :int*
 	  "({union {double d;float f[2];int i[2];fixnum l;} *u=" (:void* ,i) ";"
 	  "u->d=" (:double ,f) ";"
