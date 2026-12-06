@@ -818,7 +818,9 @@
 	       (let ((v (member key '(:char :int :fixnum))))
 		 (if v (si::string-concatenate (setq p "object_to_") (strcat key))
 	 	   (si::string-concatenate cast (setq p "object_to_") (if pp "pointer" "dcomplex"))))
-	       (or (setq p (cdr (assoc (if (tp<= tt #tfixnum) #tfixnum tt) +to-c-var-alist+))) cast)))
+	       (or (setq p (cdr (assoc tt +to-c-var-alist+ ;FIXME
+				       :test 'type<= :key (lambda (x) (unless (eq x 'object) x)))))
+		   cast)))
 	  ((eq tt t) (or (setq p (cdr (assoc ft +wt-c-var-alist+))) ""))
 	 ((and (type>= #tint tt) (type>= tt ft)) "")
 	 ((and (type>= #tcnum tt) (type>= #t(or character cnum) ft)) cast)
