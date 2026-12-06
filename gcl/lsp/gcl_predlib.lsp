@@ -348,8 +348,7 @@
   `(progn
      ,@(mapcar (lambda (x &aux (f (when (eq x 'find-class) `(&optional ep))) (z (intern (string-concatenate "SI-" (symbol-name x)))))
 		 `(defun ,z (o ,@f &aux e (x ',x) (fn (load-time-value nil)))
-		    (declare (notinline find-class));to enable recompile file in ansi image
-		    (setq fn (or fn (and (fboundp 'classp) (fboundp x) x)))
+		    (setq fn (or fn (and (fboundp 'classp) (fboundp x) (symbol-function x))));anon no sig conflicts
 		    (cond (fn (values (funcall fn o ,@(cdr f))))
 			  ((setq e (get ',z 'early)) (values (funcall e o ,@(cdr f)))))))
 	       '(classp class-precedence-list find-class class-name class-of class-direct-subclasses))
