@@ -821,7 +821,7 @@
 	       (or (setq p (cdr (assoc tt +to-c-var-alist+ ;FIXME
 				       :test 'type<= :key (lambda (x) (unless (eq x 'object) x)))))
 		   cast)))
-	  ((eq tt t) (or (setq p (cdr (assoc ft +wt-c-var-alist+))) ""))
+	 ((eq tt t) (or (setq p (cdr (assoc ft +wt-c-var-alist+))) ""))
 	 ((and (type>= #tint tt) (type>= tt ft)) "")
 	 ((and (type>= #tcnum tt) (type>= #t(or character cnum) ft)) cast)
 	 ((baboon) ""))
