@@ -444,10 +444,7 @@
 	       (let ((v (member key '(:char :int :fixnum))))
 		 (if v (wt (setq p "object_to_") (strcat key))
 		   (wt cast (setq p "object_to_") (if pp "pointer" "dcomplex"))))
-	       (wt (or (setq p (cdr (assoc tt +to-c-var-alist+
-					   :test (lambda (x y)
-						   (unless (eq y 'object)
-						     (type<= x y))))))
+	       (wt (or (setq p (cdr (assoc (if (tp<= tt #tfixnum) #tfixnum tt) +to-c-var-alist+)))
 		       cast))))
 	  ((equal tt #tt) (wt (or (setq p (cdr (assoc ft +wt-c-var-alist+))) "")))
 	  ((and (type>= #tint tt) (type>= tt ft)))
