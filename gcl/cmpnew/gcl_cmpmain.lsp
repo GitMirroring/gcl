@@ -36,7 +36,6 @@
 ;;; its now a bug preventing the :linux feature.
 
 
-(defvar *compiler-in-use* nil)
 (defvar *compiler-compile* nil)
 (defvar *compiler-input*)
 (defvar *compiler-output1*)

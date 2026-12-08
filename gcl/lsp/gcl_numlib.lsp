@@ -25,6 +25,9 @@
 
 (in-package :system)
 
+(defvar *compiler-in-use* nil)
+(export '*compiler-in-use*)
+
 (defun powm (a b c)
   (declare (optimize (safety 1)))
   (check-type a integer)
@@ -212,41 +215,76 @@
 (defconstant +ia+  (make-array 2 :element-type 'int          :displaced-to +fa+))
 (defconstant +sfa+ (make-array 2 :element-type 'short-float  :displaced-to +fa+))
 
-(defun double->fixnum (f)
-  (declare (long-float f))
-  (setf (aref +fa+ 0) f)
-  (aref +la+ 0))
+(eval-when (compile eval)
+  (defmacro double->fixnum (f)
+    (if *compiler-in-use*
+      `(lit :fixnum
+	    "({union {double d;float f[2];int i[2];fixnum l;} u;"
+	    "u.d=" (:double ,f) ";"
+	    "u.l;})")
+      `(progn (setf (aref +fa+ 0) ,f) (aref +la+ 0))))
 
-(define-compiler-macro double->fixnum (f)
-  `(lit :fixnum
-       "({union {double d;float f[2];int i[2];fixnum l;} u;"
-       "u.d=" (:double ,f) ";"
-       "u.l;})"))
+  (defmacro float->fixnum (f)
+    (if *compiler-in-use*
+	`(lit :fixnum
+	      "({union {double d;float f[2];int i[2];fixnum l;} u;"
+	      "u.d=0.0;"
+	      "u.f["
+	      (:int #+(or clx-little-endian (not 64bit)) 0
+		    #-(or clx-little-endian (not 64bit)) 1)
+	      "]=" (:float ,f) ";"
+	      "u.l;})")
+	`(progn
+	   (setf (aref +fa+ 0) 0.0
+		 (aref +sfa+
+		       #+(or clx-little-endian (not 64bit)) 0
+		       #-(or clx-little-endian (not 64bit)) 1)
+		 f)
+	   (aref +la+ 0))))
 
-(defun float->fixnum (f)
-  (declare (short-float f))
-  (setf (aref +fa+ 0) 0.0
-	(aref +sfa+
-	      #+(or clx-little-endian (not 64bit)) 0
-	      #-(or clx-little-endian (not 64bit)) 1)
-	f)
-  (aref +la+ 0))
+  (defmacro integer-decode-float-inline (f)
+    `(let* ((f ,f)
+	    (d (1- (float-digits f)))
+	    (f (typecase f (long-float (double->fixnum f))(short-float (float->fixnum f))))
+	    (m (logand f (1- (ash 1 d))))
+	    (x (ash f (- d)))
+	    (y (- (logand (+ d (1- int-length)) (- int-length)) d 1))
+	    (e (logand x (1- (ash 1 y))))
+	    (b (if (zerop e) 0 1)))
+       (values (logior m (ash b d))
+	       (- e (- (ash 1 (1- y)) 2) d b)
+	       (- 1 (ash (logand (ash x (- y)) 1) 1)))))
 
-(define-compiler-macro float->fixnum (f)
-  `(lit :fixnum
-       "({union {double d;float f[2];int i[2];fixnum l;} u;"
-       "u.f["
-       (:int #+(or clx-little-endian (not 64bit)) 0
-	     #-(or clx-little-endian (not 64bit)) 1)
-       "]=" (:float ,f) ";"
-       "u.l;})"))
 
-(declaim (inline float-fixnum-rep))
-(defun float-fixnum-rep (f)
-  (declare (float f))
-  (typecase f
-    (long-float (double->fixnum f))
-    (short-float (float->fixnum f))))
+  #-64bit
+  (progn
+
+    (defmacro double->int (f i)
+      (if *compiler-in-use*
+	  `(let ((i ,i));:fixnum cannot take a call
+	     (lit :fixnum
+		  "({union {double d;float f[2];int i[2];fixnum l;} u;"
+		  "u.d=" (:double ,f) ";"
+		  "u.i[" (:fixnum i) "];})"))
+	  `(progn (setf (aref +fa+ 0) ,f) (aref +ia+ ,i))))
+
+    (defmacro integer-decode-double-inline (f)
+      `(let* ((f ,f)
+	      (d (1- (float-digits f)))
+	      (d1 (- d int-length))
+	      (hi #+:clx-little-endian 1 #-:clx-little-endian 0)
+	      (h (double->int f hi))
+	      (l (double->int f (1- hi)))
+	      (m (logand h (1- (ash 1 d1))))
+	      (x (ash h (- d1)))
+	      (y (- (logand (+ d (1- int-length)) (- int-length)) d 1))
+	      (e (logand x (1- (ash 1 y))))
+	      (b (if (zerop e) 0 1)))
+	 (values (if (unless (minusp l) (zerop h))
+		     l
+		     (gmp::mpz_add_ui (gmp::mpz_mul_2exp (logior m (ash b d1)) int-length) l))
+		 (- e (- (ash 1 (1- y)) 2) d b)
+		 (- 1 (ash (logand (ash x (- y)) 1) 1)))))))
 
 (defun float-digits (x)
   (declare (optimize (safety 1)))
@@ -254,55 +292,6 @@
   (typecase x
     (short-float 24)
     (long-float 53)))
-
-(declaim (inline integer-decode-float-inline))
-(defun integer-decode-float-inline (f)
-  (let* ((d (1- (float-digits f)))
-	 (f (float-fixnum-rep f))
-	 (m (logand f (1- (ash 1 d))))
-	 (x (ash f (- d)))
-	 (y (- (logand (+ d (1- int-length)) (- int-length)) d 1))
-	 (e (logand x (1- (ash 1 y))))
-	 (b (if (zerop e) 0 1)))
-    (values (logior m (ash b d))
-	    (- e (- (ash 1 (1- y)) 2) d b)
-	    (- 1 (ash (logand (ash x (- y)) 1) 1)))))
-
-#-64bit
-(progn
-
-  (defun double->int* (f i)
-    (declare (long-float f) (ignore i))
-    (setf (aref +fa+ 0) f)
-    +ia+)
-
-  (define-compiler-macro double->int* (f i)
-    `(lit :int*
-	  "({union {double d;float f[2];int i[2];fixnum l;} *u=" (:void* ,i) ";"
-	  "u->d=" (:double ,f) ";"
-	  (:object ,i)
-	  ";})"))
-
-  (declaim (inline irep-high irep-low))
-  (defun irep-high (a)
-    (aref a #+:clx-little-endian 1 #-:clx-little-endian 0))
-  (defun irep-low (a)
-    (aref a #+:clx-little-endian 0 #-:clx-little-endian 1))
-
-  (declaim (inline integer-decode-double-inline))
-  (defun integer-decode-double-inline (f)
-    (let* ((d (1- (float-digits f)))
-	   (d1 (- d int-length))
-	   (a (double->int* f +ia+))
-	   (h (irep-high a))
-	   (m (logand h (1- (ash 1 d1))))
-	   (x (ash h (- d1)))
-	   (y (- (logand (+ d (1- int-length)) (- int-length)) d 1))
-	   (e (logand x (1- (ash 1 y))))
-	   (b (if (zerop e) 0 1)))
-      (values (gmp::mpz_add_ui (gmp::mpz_mul_2exp (logior m (ash b d1)) int-length) (irep-low a))
-	      (- e (- (ash 1 (1- y)) 2) d b)
-	      (- 1 (ash (logand (ash x (- y)) 1) 1))))))
 
 (defun integer-decode-float (f)
   (declare (optimize (safety 1)))
