@@ -1260,11 +1260,7 @@ fmt_fix_float(bool colon, bool atsign)
 		n = m;
 		edit_double(n, f, &sign, buff, &exp, dp);
 	}
-	while (n >= 0)
-		if (buff[n - 1] == '0')
-			--n;
-		else
-			break;
+	for (;n>0 && buff[n - 1] == '0';n--);
 	exp += k;
 	j = 0;
 	if (exp >= 0) {
