@@ -430,7 +430,12 @@ if test "$GPROF" != "" ; then
        ia64*) GPROF="";;
        gnuwin95*) GPROF="";;
    esac
+   GPROF_FLAGS=""
+   case $use in
+   	i386*) GPROF_FLAGS="-fno-shrink-wrap";;
+   esac
    OLD_CFLAGS=$CFLAGS
+   CFLAGS="$CFLAGS $GPROF_FLAGS"
    if ! add_arg_to_cflags -pg ; then GPROF="" ; fi
    CFLAGS=$OLD_CFLAGS
    AC_MSG_CHECKING([working gprof])
@@ -439,6 +444,7 @@ if test "$GPROF" != "" ; then
    else
        AC_MSG_RESULT([ok])
        AC_DEFINE(USE_GPROF,1,[use gprof])
+       AC_SUBST(GPROF_FLAGS)
    fi
 fi
 dnl AC_SUBST(GPROF)

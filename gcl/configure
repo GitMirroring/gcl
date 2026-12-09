@@ -682,6 +682,7 @@ GMP
 HAVE_MALLOC_ZONE_MEMALIGN
 AMM_GPROF_FALSE
 AMM_GPROF_TRUE
+GPROF_FLAGS
 SEGMENT_ALIGNMENT_BITS
 TEXT_BASE
 GCL_CC
@@ -7723,7 +7724,12 @@ if test "$GPROF" != "" ; then
        ia64*) GPROF="";;
        gnuwin95*) GPROF="";;
    esac
+   GPROF_FLAGS=""
+   case $use in
+   	i386*) GPROF_FLAGS="-fno-shrink-wrap";;
+   esac
    OLD_CFLAGS=$CFLAGS
+   CFLAGS="$CFLAGS $GPROF_FLAGS"
    if ! add_arg_to_cflags -pg ; then GPROF="" ; fi
    CFLAGS=$OLD_CFLAGS
    { printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking working gprof" >&5
@@ -7736,6 +7742,7 @@ printf '%s\n' "disabled" >&6; }
 printf '%s\n' "ok" >&6; }
 
 printf '%s\n' "#define USE_GPROF 1" >>confdefs.h
+
 
    fi
 fi

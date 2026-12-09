@@ -476,7 +476,7 @@ ansi_gcl/%.o: ansi_gcl0/%.o | unixport/ansi_gcl
 
 %.go: %.o | unixport/saved_ansi_gcl #FIXME parallel
 	$(CC) $(AM_CPPFLAGS) -I $(<D) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) \
-	      -fno-omit-frame-pointer -pg -c $*.c -o $@
+	      $(GPROF_FLAGS) -fno-omit-frame-pointer -pg -c $*.c -o $@
 	cat $*.data >>$@
 
 CMPINCLUDE_FILES=h/cmpincl1.h h/gclincl.h h/compbas.h h/type.h h/mgmp.h \
