@@ -432,7 +432,7 @@ if test "$GPROF" != "" ; then
    esac
    GPROF_FLAGS=""
    case $use in
-   	i386*) GPROF_FLAGS="-fno-shrink-wrap";;
+   	386*) GPROF_FLAGS="-fno-shrink-wrap";;
    esac
    OLD_CFLAGS=$CFLAGS
    CFLAGS="$CFLAGS $GPROF_FLAGS"
