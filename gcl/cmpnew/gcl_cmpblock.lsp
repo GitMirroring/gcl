@@ -43,6 +43,7 @@
            value-to-go		;;; Where the value of the block to go.
            var			;;; The block name holder.  Used only in
            			;;; the error message.
+	   mv-var               ;;; where multiple values go
 	   type
            )
 
@@ -116,11 +117,13 @@
 (defun c2block-local (blk body)
   (setf (blk-exit blk) *exit*)
   (setf (blk-value-to-go blk) *value-to-go*)
+  (setf (blk-mv-var blk) *mv-var*)
   (c2expr body))
 
 (defun c2block-clb (blk body &aux (*vs* *vs*))
   (setf (blk-exit blk) *exit*)
   (setf (blk-value-to-go blk) *value-to-go*)
+  (setf (blk-mv-var blk) *mv-var*)
   (setf (blk-ref-clb blk) (vs-push))
   (wt-nl)
   (add-libc "setjmp")
@@ -141,6 +144,7 @@
                                   (*ccb-vs* *ccb-vs*))
   (setf (blk-exit blk) *exit*)
   (setf (blk-value-to-go blk) *value-to-go*)
+  (setf (blk-mv-var blk) *mv-var*)
   (setf (blk-ref-clb blk) (vs-push))
   (setf (blk-var blk) (blk-name blk))
   (wt-nl) (wt-vs (blk-ref-clb blk)) (wt "=alloc_frame_id();")
@@ -193,7 +197,8 @@
         (t (c2return-local blk val))))
 
 (defun c2return-local (blk val)
-  (let ((*value-to-go* (blk-value-to-go blk))
+  (let ((*mv-var* (blk-mv-var blk))
+	(*value-to-go* (blk-value-to-go blk))
         (*exit* (blk-exit blk)))
        (c2expr val)))
 
