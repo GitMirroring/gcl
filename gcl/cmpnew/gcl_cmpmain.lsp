@@ -218,6 +218,10 @@
 			   (*compile-verbose* verbose)
 			   (*DEFAULT-PATHNAME-DEFAULTS* #p"")
 			   *data*
+			   (*compiler-check-args* *compiler-check-args*)
+			   (*safe-compile* *safe-compile*)
+			   (*compiler-new-safety* *compiler-new-safety*)
+			   (*compiler-push-events* *compiler-push-events*)
 			   (*fasd-data* *fasd-data*)
 			   (*init-name* *init-name*)
 			   (*function-filename* *function-filename*))
