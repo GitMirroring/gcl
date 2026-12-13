@@ -470,8 +470,6 @@
 ; expt/pow 0 neg  same as /
 ; lgamma/tgamma neg int
 
-(defconstant +small-rat+ (rational least-positive-long-float))
-
 (defun contagion-irep (x tp)
   (case tp
 	(ratio (if (or (= 0 x) (= 1 x)) x (+ x (/ 1 x))))
