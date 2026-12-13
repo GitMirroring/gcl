@@ -1768,10 +1768,26 @@ malloc_internal(size_t size) {
     MALLOC_RETURN(leak_malloc(size));
 
   CHECK_INTERRUPT;
+
+  {
+
+    fixnum j=size,k,m=ARRAY_DIMENSION_LIMIT-1;
+    object o,p;
   
-  malloc_list = make_cons(alloc_string(size), malloc_list);
-  malloc_list->c.c_car->st.st_self = alloc_contblock(size);
-  malloc_list->c.c_car->st.st_writable=writable_malloc;
+    for (p=malloc_list,k=j>m ? m: j;j;j-=k) {
+
+      o=alloc_string(k);
+
+      o->st.st_self=p==malloc_list ?
+	alloc_contblock(size) :
+	malloc_list->c.c_car->st.st_self+malloc_list->c.c_car->st.st_dim;
+      o->st.st_writable=writable_malloc;
+
+      malloc_list = make_cons(o, malloc_list);
+
+    }
+
+  }
   
   MALLOC_RETURN(malloc_list->c.c_car->st.st_self);
 
