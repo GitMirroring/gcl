@@ -228,14 +228,15 @@
 				(mapcar (lambda (list)
 					  `(SHADOWING-IMPORT 
 					    (mapcar (lambda (symbol) 
-						      (multiple-value-bind (sym fnd) (find-symbol symbol ,(first list))
-									   (unless fnd
-									     (specific-correctable-error 
-									      :package-error
-									      "A package error occurred on ~S: ~S." ,(first list) 
-									      (format nil "~%Symbol ~a not present" symbol)))
-									   (intern symbol ,(first list))))
-					; FIXME better error messages
+						      (multiple-value-bind
+							    (sym fnd) (find-symbol symbol ,(first list))
+							(declare (ignore sym))
+							(unless fnd
+							  (specific-correctable-error
+							   :package-error
+							   "A package error occurred on ~S: ~S." ,(first list)
+							   (format nil "~%Symbol ~a not present" symbol)))
+							(intern symbol ,(first list))))	; FIXME better error messages
 						    ',(rest list))))
 					SHADOWING-IMPORTed-from-symbol-names-list))
 			    (USE-PACKAGE ',(if (member :USE options :test #'option-test)
