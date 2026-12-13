@@ -274,7 +274,7 @@
 	      (d1 (- d int-length))
 	      (hi #+:clx-little-endian 1 #-:clx-little-endian 0)
 	      (h (double->int f hi))
-	      (l (double->int f (1- hi)))
+	      (l (double->int f (- 1 hi)))
 	      (m (logand h (1- (ash 1 d1))))
 	      (x (ash h (- d1)))
 	      (y (- (logand (+ d (1- int-length)) (- int-length)) d 1))
