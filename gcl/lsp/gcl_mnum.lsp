@@ -329,7 +329,7 @@
   (typecase b
     (integer
      (typecase e
-       ((and fixnum (integer 0)) (mpz_pow_ui b e))
+       ((and fixnum (integer 0)) (if (eql b 2) (ash 1 e) (mpz_pow_ui b e)))
        (fixnum (/ 1 (expt b (- e))))
        (integer
 	(case b
