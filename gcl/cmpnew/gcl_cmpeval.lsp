@@ -695,14 +695,15 @@
 	(when (member-if 'integerp tr) ;otherwise no point
 	  (push (list (car cl) tr (tr-unused-tps tr tps)) (ninth fm)))))))
 
-(defun merge-inl (cl inl pl &aux (tps (pop inl))(tr (pop inl)))
-  (let ((z (member-if (lambda (x) (can-coalesce x tr inl tps)) (car pl))))
-    (cond (z (coalesce-inl cl (car z) tps (cdr (third inl)) (car inl))
-	     (setf (cdr z) (remove-if (lambda (x) (can-coalesce x tr inl tps)) (cdr z))))
-	  (pl (let ((x (list* tps tr inl)))
-		(keyed-cmpnote (list (car cl) 'inl-hash 'inl-hash-add)
-			       "Adding inl-hash ~s: ~s" (car cl) x)
-		(push x (car pl)))))))
+(defun merge-inl (cl inl pl &aux (oinl inl)(tps (pop inl))(tr (pop inl)))
+  (unless (member-if (lambda (x) (can-coalesce oinl (cadr x) (cddr x) (car x))) (car pl))
+    (let ((z (member-if (lambda (x) (can-coalesce x tr inl tps)) (car pl))))
+      (cond (z (coalesce-inl cl (car z) tps (cdr (third inl)) (car inl))
+	       (setf (cdr z) (remove-if (lambda (x) (can-coalesce x tr inl tps)) (cdr z))))
+	    (pl (let ((x (list* tps tr inl)))
+		  (keyed-cmpnote (list (car cl) 'inl-hash 'inl-hash-add)
+				 "Adding inl-hash ~s: ~s" (car cl) x)
+		  (push x (car pl))))))))
 
 (defun merge-inls (s inls &aux (cl (list s))(pl (get-inl-list cl t)))
   (mapc (lambda (x) (merge-inl cl x pl)) inls))
