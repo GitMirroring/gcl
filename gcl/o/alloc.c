@@ -1740,6 +1740,7 @@ static void *
 malloc_internal(size_t size) {
 
   static bool recursive_malloc;
+  object p;
 
   massert(!recursive_malloc);
   recursive_malloc=1;
@@ -1769,13 +1770,16 @@ malloc_internal(size_t size) {
 
   CHECK_INTERRUPT;
 
+  p=malloc_list;
+
   {
 
     fixnum j=size,k,m=FLR(ARRAY_DIMENSION_LIMIT-1,sizeof(struct contblock));
     object o,p;
   
-    for (p=malloc_list,k=j>m ? m: j;j;j-=k,k=j>m ? m: j) {
+    for (;j;j-=k) {
 
+      k=j>m ? m: j;
       o=alloc_string(k);
 
       o->st.st_self=p==malloc_list ?
