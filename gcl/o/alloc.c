@@ -1774,7 +1774,7 @@ malloc_internal(size_t size) {
     fixnum j=size,k,m=ARRAY_DIMENSION_LIMIT-1;
     object o,p;
   
-    for (p=malloc_list,k=j>m ? m: j;j;j-=k) {
+    for (p=malloc_list,k=j>m ? m: j;j;j-=k,k=j>m ? m: j) {
 
       o=alloc_string(k);
 
