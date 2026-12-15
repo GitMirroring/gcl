@@ -1734,7 +1734,7 @@ leak_malloc(size_t size) {
 
 }
 
-#define MALLOC_RETURN(_v) ({void *v=_v;recursive_malloc=0;return v;})
+#define MALLOC_RETURN(v_) ({void *_v=v_;recursive_malloc=0;return _v;})
 
 static void *
 malloc_internal(size_t size) {
@@ -1773,6 +1773,7 @@ malloc_internal(size_t size) {
 
     fixnum j=size,k,m=FLR(ARRAY_DIMENSION_LIMIT-1,sizeof(struct contblock));
     object o,p;
+    void *v=NULL;
   
     for (p=malloc_list;j;j-=k) {
 
@@ -1780,7 +1781,7 @@ malloc_internal(size_t size) {
       o=alloc_string(k);
 
       o->st.st_self=p==malloc_list ?
-	alloc_contblock(size) :
+	v=alloc_contblock(size) :
 	malloc_list->c.c_car->st.st_self+malloc_list->c.c_car->st.st_dim;
       o->st.st_writable=writable_malloc;
 
@@ -1788,7 +1789,7 @@ malloc_internal(size_t size) {
 
     }
 
-  MALLOC_RETURN(p->c.c_car->st.st_self);
+    MALLOC_RETURN(v);
 
   }
 
