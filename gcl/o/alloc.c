@@ -1771,7 +1771,7 @@ malloc_internal(size_t size) {
 
   {
 
-    fixnum j=size,k,m=ARRAY_DIMENSION_LIMIT-1;
+    fixnum j=size,k,m=FLR(ARRAY_DIMENSION_LIMIT-1,sizeof(struct contblock));
     object o,p;
   
     for (p=malloc_list,k=j>m ? m: j;j;j-=k,k=j>m ? m: j) {
