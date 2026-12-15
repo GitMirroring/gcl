@@ -1740,7 +1740,6 @@ static void *
 malloc_internal(size_t size) {
 
   static bool recursive_malloc;
-  void *v=NULL;
 
   massert(!recursive_malloc);
   recursive_malloc=1;
@@ -1781,7 +1780,7 @@ malloc_internal(size_t size) {
       o=alloc_string(k);
 
       o->st.st_self=p==malloc_list ?
-	v=alloc_contblock(size) :
+	alloc_contblock(size) :
 	malloc_list->c.c_car->st.st_self+malloc_list->c.c_car->st.st_dim;
       o->st.st_writable=writable_malloc;
 
@@ -1789,9 +1788,9 @@ malloc_internal(size_t size) {
 
     }
 
+  MALLOC_RETURN(p->c.c_car->st.st_self);
+
   }
-  
-  MALLOC_RETURN(v);
 
 }
 
