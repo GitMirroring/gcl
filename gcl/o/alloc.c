@@ -1789,7 +1789,7 @@ malloc_internal(size_t size) {
 
   }
   
-  MALLOC_RETURN(malloc_list->c.c_car->st.st_self);
+  MALLOC_RETURN(p->c.c_car->st.st_self);
 
 }
 
