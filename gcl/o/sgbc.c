@@ -782,7 +782,8 @@ sgc_start(void) {
 
       for (x=malloc_list;x!=Cnil;x=x->c.c_cdr)
 	if (x->c.c_car->st.st_writable)
-	  for (i=page(x->c.c_car->st.st_self);i<=page(x->c.c_car->st.st_self+VLEN(x->c.c_car)-1);i++)
+	  for (i=page(x->c.c_car->v.v_self);
+	       i<=page((void *)x->c.c_car->v.v_self+VBYTES(x->c.c_car)-1);i++)
 	    SET_WRITABLE(i);
     }
 

@@ -1735,6 +1735,11 @@ leak_malloc(size_t size) {
 }
 
 #define MALLOC_RETURN(v_) ({void *_v=v_;recursive_malloc=0;return _v;})
+#define MALLOC_TYPE aet_fix
+#define MALLOC_GRAIN sizeof(fixnum) /*FIXME coordinate with above*/
+#define MALLOC_SIZE(s_) CEI(s_,MALLOC_GRAIN)
+#define MALLOC_DIM(s_) (MALLOC_SIZE(s_)/MALLOC_GRAIN)
+#define MALLOC_VEC(s_) alloc_vector(MALLOC_DIM(s_),MALLOC_TYPE)
 
 static void *
 malloc_internal(size_t size) {
@@ -1769,29 +1774,11 @@ malloc_internal(size_t size) {
 
   CHECK_INTERRUPT;
 
-  {
-
-    fixnum j=size,k,m=FLR(ARRAY_DIMENSION_LIMIT-1,sizeof(struct contblock));
-    object o,p;
-    void *v=NULL;
+  malloc_list=make_cons(MALLOC_VEC(size),malloc_list);
+  malloc_list->c.c_car->v.v_self=alloc_contblock(VBYTES(malloc_list->c.c_car));
+  malloc_list->c.c_car->v.v_writable=writable_malloc;
   
-    for (p=malloc_list;j;j-=k) {
-
-      k=j>m ? m: j;
-      o=alloc_string(k);
-
-      o->st.st_self=p==malloc_list ?
-	v=alloc_contblock(size) :
-	malloc_list->c.c_car->st.st_self+malloc_list->c.c_car->st.st_dim;
-      o->st.st_writable=writable_malloc;
-
-      malloc_list = make_cons(o, malloc_list);
-
-    }
-
-    MALLOC_RETURN(v);
-
-  }
+  MALLOC_RETURN(malloc_list->c.c_car->v.v_self);
 
 }
 
@@ -1812,9 +1799,9 @@ free(void *ptr) {
     return;
   
   for (p = &malloc_list,pp=*p; pp && !endp(pp);  p = &((pp)->c.c_cdr),pp=pp->c.c_cdr)
-    if ((pp)->c.c_car->st.st_self == ptr) {
-      memset((pp)->c.c_car->st.st_self,0,(pp)->c.c_car->st.st_dim);
-      (pp)->c.c_car->st.st_self = NULL;
+    if ((pp)->c.c_car->v.v_self == ptr) {
+      memset((pp)->c.c_car->v.v_self,0,VBYTES((pp)->c.c_car));
+      (pp)->c.c_car->v.v_self = NULL;
       *p = pp->c.c_cdr;
       return;
     }
@@ -1833,7 +1820,7 @@ void *
 realloc(void *ptr, size_t size) {
 
   object x;
-  int i;
+
   /* was allocated by baby_malloc */
 #ifdef BABY_MALLOC_SIZE	
   if (ptr >= (void*)baby_malloc_data && ptr - (void*)baby_malloc_data <BABY_MALLOC_SIZE)
@@ -1853,19 +1840,18 @@ realloc(void *ptr, size_t size) {
   
   if(ptr == NULL) return malloc(size);
   for (x = malloc_list;  !endp(x);  x = x->c.c_cdr)
-    if (x->c.c_car->st.st_self == ptr) {
+    if (x->c.c_car->v.v_self == ptr) {
       x = x->c.c_car;
-      if (x->st.st_dim >= size) {
-	VFILLP_SET(x,size);
+      if (VBYTES(x) >= size) {
+	VFILLP_SET(x,MALLOC_DIM(size));
 	return(ptr);
       } else {
-	x->st.st_self = alloc_contblock(size);
-	for (i = 0;  i < x->st.st_dim;  i++)
-	  x->st.st_self[i] = ((char *)ptr)[i];
-	memset(ptr,0,x->st.st_dim);
-	x->st.st_dim = size;
+	x->v.v_self = alloc_contblock(MALLOC_SIZE(size));
+	memcpy(x->v.v_self,ptr,VBYTES(x));
+	memset(ptr,0,VBYTES(x));
+	x->v.v_dim = MALLOC_DIM(size);
 	VSET_MAX_FILLP(x);
-	return(x->st.st_self);
+	return(x->v.v_self);
       }
     }
   FEerror("realloc(3) error.", 0);
@@ -1901,11 +1887,13 @@ cfree(void *ptr) {
 #ifndef GNUMALLOC
 #ifdef WANT_VALLOC
 static void *
-memalign(size_t align,size_t size) { 
-  object x = alloc_string(size);
-  x->st.st_self = ALLOC_ALIGNED(alloc_contblock,size,align);
+memalign(size_t align,size_t size) {
+  object x;
+  if (align<MALLOC_GRAIN) align=MALLOC_GRAIN;
+  x = MALLOC_VEC(size);
+  x->v.v_self = (void *)ALLOC_ALIGNED(alloc_contblock,VBYTES(x),align);
   malloc_list = make_cons(x, malloc_list);
-  return x->st.st_self;
+  return x->v.v_self;
 }
 void *
 valloc(size_t size)

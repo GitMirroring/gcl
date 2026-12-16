@@ -1241,11 +1241,11 @@ static size_t stub_size (malloc_zone_t *zone, const void *ptr)
     object *p;
     
     for (p = &malloc_list ; *p && !endp(*p) ; p = &((*p)->c.c_cdr)) {
-        size_t size = (*p)->c.c_car->st.st_dim;
-        void *base = (*p)->c.c_car->st.st_self;  
-        if (ptr >= base && ptr < base + size) {
-            return (size);
-        }
+      size_t size = VBYTES((*p)->c.c_car);
+      void *base = (*p)->c.c_car->v.v_self;
+      if (ptr >= base && ptr < base + size) {
+	return (size);
+      }
     }
     return (0);
 }

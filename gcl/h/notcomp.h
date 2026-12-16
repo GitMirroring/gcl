@@ -338,6 +338,8 @@ EXTER gmp_randfnptr_t Mersenne_Twister_Generator_Noseed;
 #define BIT_MASK(n_) ({char _n=n_;(_n==BV_BITS ? -1L : BV_BIT(_n)-1);})
 
 #define VLEN(a_) ({object _a=(a_);(_a)->v.v_hasfillp ? (_a)->v.v_fillp : (_a)->v.v_dim;})
+#define VBYTES(v_) ({object _v=(v_);_v->v.v_dim*(1<<(_v->v.v_eltsize-1));})
+
 #define VFILLP_SET(a_,b_)					\
   ({object _a=(a_);ufixnum _b=(b_);				\
     if (_a->v.v_hasfillp) _a->v.v_fillp=_b;})
